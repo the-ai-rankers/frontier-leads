@@ -365,7 +365,15 @@ function render(){
     var pages = (total >= 0) ? Math.max(1, Math.ceil(total / PAGE_SIZE)) : null;
     $("pageinfo").textContent = pages ? ("Page " + (state.page + 1) + " of " + fmtNum(pages)) : ("Page " + (state.page + 1));
     $("prev").disabled = state.page === 0;
-    $("next").disabled = pages ? (state.page >= pages - 1) : (rows.length < PAGE_SIZE);
+    /* When the total is unknown (combined filters return -1), a partial
+       page does NOT mean the end: the API scan can return fewer than
+       PAGE_SIZE rows even when more matches exist. So keep Next enabled
+       whenever this page has rows, and only disable it when the next
+       page is already cached as empty (or this page is empty). The
+       goApi() bounce-back handles a Next that lands on zero rows. */
+    var nextKey = apiSig() + "@" + ((state.page + 1) * PAGE_SIZE);
+    var nextCached = apiCache[nextKey];
+    $("next").disabled = pages ? (state.page >= pages - 1) : (nextCached ? nextCached.rows.length === 0 : rows.length === 0);
     $("mode-btn").textContent = "Newest only";
     return;
   }
@@ -470,7 +478,7 @@ function loadApiMeta(){
   render();
   $("live-text").textContent = "Live list";
   $("live-pill").classList.remove("off");
-  $("updated").textContent = "Live list · Updated 2026-12-08 19:28 UTC · Newest first · Every website shown as verified.";
+  $("updated").textContent = "Live list · Updated 2026-12-08 19:36 UTC · Newest first · Every website shown as verified.";
   $("loading").style.display = "none";
   /* Load the full sheet in the background: true totals, sheet-wide
      category counts, all launch dates, and the first API page (which
