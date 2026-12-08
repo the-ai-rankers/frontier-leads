@@ -439,10 +439,16 @@ function setCategory(cat){
   $("cat").value = state.category;
   state.page = 0;
   renderCats();
+  /* Show the embedded filtered matches instantly (they are already in
+     DATA) instead of skeleton cards while the full-sheet API page
+     loads — sparse filters can take a long time to scan the sheet. */
+  mode = "embedded"; apiPage = null; render();
   goApi();
 }
 function applyFilter(){
   state.page = 0;
+  /* Same: instant embedded matches first, API page in the background. */
+  mode = "embedded"; apiPage = null; render();
   goApi();
 }
 function loadApiMeta(){
@@ -478,7 +484,7 @@ function loadApiMeta(){
   render();
   $("live-text").textContent = "Live list";
   $("live-pill").classList.remove("off");
-  $("updated").textContent = "Live list · Updated 2026-12-08 19:36 UTC · Newest first · Every website shown as verified.";
+  $("updated").textContent = "Live list · Updated 2026-12-08 19:44 UTC · Newest first · Every website shown as verified.";
   $("loading").style.display = "none";
   /* Load the full sheet in the background: true totals, sheet-wide
      category counts, all launch dates, and the first API page (which
