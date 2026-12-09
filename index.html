@@ -108,6 +108,7 @@ select,input[type=text],input[type=search]{padding:11px 12px;border:1px solid #c
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding-top:16px}
 .lead{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;display:flex;flex-direction:column;min-width:0}
 .lead-top{display:flex;gap:10px;align-items:flex-start}
+.lead-num{flex-shrink:0;font-size:15px;font-weight:800;color:var(--purple);background:#f6f1fe;border:1px solid #e4d9fb;border-radius:8px;padding:3px 9px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lead-top h4{margin:0;font-size:17px;line-height:1.35;flex:1;min-width:0;overflow-wrap:break-word;cursor:pointer}
 .lead-top h4:hover{color:var(--purple)}
 .badge{flex-shrink:0;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap;line-height:1.4}
@@ -330,7 +331,12 @@ function badge(){
      live site, so the Live badge shows on every card. */
   return '<span class="badge live">● Live</span>';
 }
-function cardHtml(r){
+/* Numbering: every card shows its 1-based position in the CURRENT
+   filtered list (#1–#100 on page 1, #101–#200 on page 2, …).
+   The number is passed in by render() — it is a row number in the
+   current view, not a fixed per-business ID, so it renumbers
+   whenever the filter (category, country, search, date) changes. */
+function cardHtml(r, num){
   var phone = r.p
     ? '<a class="call" href="' + esc(telHref(r.p)) + '">Call ' + esc(r.p) + '</a>'
     : '<span class="nophone">No phone listed</span>';
@@ -342,7 +348,7 @@ function cardHtml(r){
     + (r.e ? '<div class="drow"><b>About</b><span>' + esc(r.e) + '</span></div>' : "")
     + '</div>';
   return '<article class="lead">'
-    + '<div class="lead-top"><h4>' + esc(r.n) + '</h4>' + badge() + '</div>'
+    + '<div class="lead-top"><span class="lead-num">#' + fmtNum(num) + '</span><h4>' + esc(r.n) + '</h4>' + badge() + '</div>'
     + '<div class="lead-type"><span class="typechip">' + esc(r.t) + '</span><span class="loc">' + esc(loc(r)) + '</span></div>'
     + '<div class="lead-domain"><a href="' + esc(r.u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.d) + '</a></div>'
     + '<div class="lead-foot">' + phone + '<span class="launched">Launched ' + esc(fmtDate(r.l)) + '</span>'
@@ -389,7 +395,9 @@ function render(){
   if (!list.length) {
     g.innerHTML = '<div class="empty">No businesses match these filters.</div>';
   } else {
-    g.innerHTML = slice.map(cardHtml).join("");
+    g.innerHTML = slice.map(function (r, i){
+      return cardHtml(r, state.page * PAGE_SIZE + i + 1);
+    }).join("");
   }
   var from = list.length ? state.page * PAGE_SIZE + 1 : 0;
   var to = Math.min(list.length, (state.page + 1) * PAGE_SIZE);
@@ -598,7 +606,7 @@ function loadMeta(){
   render();
   $("live-text").textContent = "Live list";
   $("live-pill").classList.remove("off");
-  $("updated").textContent = "Live list · Updated 2026-12-09 02:13 UTC · Newest first · Only working websites.";
+  $("updated").textContent = "Live list · Updated 2026-12-09 02:40 UTC · Newest first · Only working websites.";
   $("loading").style.display = "none";
   loadMeta();
   /* Hero search and list search stay in sync; both filter the list
