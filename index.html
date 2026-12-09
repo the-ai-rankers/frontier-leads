@@ -43,27 +43,24 @@ section[id],footer[id]{scroll-margin-top:118px}
 .btn.primary:hover{background:#5b21b6}
 .btn.ghost-dark{background:transparent;border-color:rgba(255,255,255,.4);color:#fff}
 .btn.ghost-dark:hover{background:rgba(255,255,255,.12)}
-/* ---- hero ---- */
-.hero{background:linear-gradient(115deg,var(--navy) 0%,var(--navy2) 45%,var(--purple2) 78%,var(--purple) 100%);color:#fff;padding:34px 0 30px}
-.hero h2{font-size:30px;line-height:1.25;margin:0 0 8px}
-.hero p.sub{margin:0;color:#d5def2;font-size:16px;max-width:720px}
-.hero-search{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:4px 6px 4px 14px;margin-top:22px;max-width:680px}
-.hero-search input{flex:1;border:0;outline:0;font-size:16px;padding:12px 0;background:transparent;color:var(--ink);min-width:0}
-.hero-search input::placeholder{color:#8a99b5}
-.hero-search .btn{flex-shrink:0}
-.hero-search .mag{color:#8a99b5;font-size:18px;flex-shrink:0}
-.shortcuts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
-.shortcuts .lbl{color:#cdd8ee;font-size:13.5px;font-weight:600;margin-right:2px}
-.shortcuts .chip{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
-.shortcuts .chip:hover{background:rgba(255,255,255,.25);border-color:rgba(255,255,255,.6)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:26px}
-.stat{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);border-radius:var(--radius);padding:18px 20px}
-.stat b{display:block;font-size:30px;line-height:1.15;font-variant-numeric:tabular-nums}
-.stat span{color:#cdd8ee;font-size:13.5px}
-/* ---- sections ---- */
-section{padding-top:28px}
+/* ---- hero (compact) ---- */
+.hero{background:linear-gradient(115deg,var(--navy) 0%,var(--navy2) 45%,var(--purple2) 78%,var(--purple) 100%);color:#fff;padding:20px 0 18px}
+.hero h2{font-size:24px;line-height:1.25;margin:0 0 4px}
+.hero p.sub{margin:0;color:#d5def2;font-size:15px;max-width:720px}
+/* Stats: one quiet strip, not four big cards. */
+.stats{display:flex;flex-wrap:wrap;gap:6px 0;margin-top:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:8px 6px}
+.stat{flex:1 1 150px;padding:4px 16px}
+.stat b{display:inline;font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{display:inline;color:#cdd8ee;font-size:13px;margin-left:6px}
+@media (min-width:641px){.stat + .stat{border-left:1px solid rgba(255,255,255,.18)}}
+/* ---- sections (consistent breathing room) ---- */
+section{padding-top:32px}
 section h3{font-size:19px;margin:0 0 4px}
 section .hint{margin:0 0 16px;color:var(--muted);font-size:14px}
+.sec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sec-head .hint{margin-bottom:0}
+.sec-head .btn{flex-shrink:0}
+#statewrap{margin-top:14px}
 .catgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
 .catcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
 .catcard:hover{border-color:var(--purple);box-shadow:0 4px 14px rgba(109,40,217,.14)}
@@ -79,6 +76,12 @@ section .hint{margin:0 0 16px;color:var(--muted);font-size:14px}
 .catgrid.dense .catcard{padding:11px 12px}
 .catgrid.dense .catcard b{font-size:13.5px}
 .catgrid.dense .catcard span{font-size:12px;margin-top:3px}
+/* Top category row: one tidy strip of compact pills, not big cards. */
+.catgrid.compact{display:flex;flex-wrap:wrap;gap:8px}
+.catgrid.compact .catcard{flex:1 1 150px;padding:9px 12px}
+.catgrid.compact .catcard b{display:inline;font-size:14px}
+.catgrid.compact .catcard span{display:inline;margin:0 0 0 6px;font-size:12.5px}
+.catgrid.compact .catcard.active{padding:8px 11px}
 /* ---- how it works / about ---- */
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .steps li{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
@@ -86,9 +89,9 @@ section .hint{margin:0 0 16px;color:var(--muted);font-size:14px}
 .steps span{color:var(--muted);font-size:14px}
 .about-text{max-width:760px;color:var(--ink);font-size:16px;margin:0}
 /* ---- controls ---- */
-.controls{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+.controls{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
 .controls .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.controls .row + .row{margin-top:12px}
+.controls .row + .row{margin-top:10px}
 .search{flex:1;min-width:240px;display:flex;align-items:center;gap:10px;border:1px solid #c6d0e2;border-radius:10px;padding:0 12px;background:#fff}
 .search input{flex:1;border:0;outline:0;font-size:16px;padding:12px 0;background:transparent;color:var(--ink);min-width:0}
 .search input::placeholder{color:#8a99b5}
@@ -159,10 +162,10 @@ footer p{margin:0 0 8px}
   .steps{grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:820px){
-  .stats{grid-template-columns:repeat(2,1fr);gap:12px}
-  .hero h2{font-size:24px}
   .catgrid{display:flex;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
   .catcard{flex:0 0 168px}
+  .catgrid.compact{flex-wrap:wrap;overflow:visible;padding-bottom:0}
+  .catgrid.compact .catcard{flex:1 1 140px}
   .catgrid.dense{display:grid;grid-template-columns:repeat(2,1fr);overflow:visible}
   .catgrid.dense .catcard{flex:none}
   .steps{grid-template-columns:repeat(2,1fr)}
@@ -173,11 +176,10 @@ footer p{margin:0 0 8px}
   .topbar h1{font-size:18px}
   .topbar .tag{display:none}
   .topnav a{padding:8px 9px;font-size:13.5px}
-  .hero{padding:26px 0 24px}
-  .hero h2{font-size:22px}
-  .hero-search{margin-top:18px}
-  .stat{padding:14px 16px}
-  .stat b{font-size:24px}
+  .hero{padding:16px 0 14px}
+  .hero h2{font-size:20px}
+  .stat{flex:1 1 45%;padding:4px 12px}
+  .stat b{font-size:17px}
   .controls{padding:14px 16px}
   .lead{padding:16px}
   .steps{grid-template-columns:1fr}
@@ -200,7 +202,7 @@ footer p{margin:0 0 8px}
     <div class="wrap">
       <a href="#home">Home</a>
       <a href="#categories">Categories</a>
-      <a href="#states">States</a>
+      <a href="#states" id="nav-states">States</a>
       <a href="#how-it-works">How It Works</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
@@ -213,12 +215,6 @@ footer p{margin:0 0 8px}
   <div class="wrap">
     <h2>Find local businesses to call.</h2>
     <p class="sub">Only working US &amp; Canada business websites — every listing confirmed live. Pick a business, call the number, talk to the owner.</p>
-    <div class="hero-search">
-      <span class="mag" aria-hidden="true">⌕</span>
-      <input type="search" id="q-hero" placeholder="Search a business name or domain…" autocomplete="off">
-      <button class="btn primary" id="hero-search-btn" type="button">Search</button>
-    </div>
-    <div class="shortcuts" id="hero-shortcuts"><span class="lbl">Popular:</span></div>
     <div class="stats">
       <div class="stat"><b id="st-total">—</b><span>Working websites</span></div>
       <div class="stat"><b id="st-live">—</b><span>Live verified</span></div>
@@ -231,7 +227,7 @@ footer p{margin:0 0 8px}
 <section class="wrap" id="categories">
   <h3>Browse by category</h3>
   <p class="hint">Tap a category to filter the list below.</p>
-  <div class="catgrid" id="catgrid"></div>
+  <div class="catgrid compact" id="catgrid"></div>
   <div class="allcats-toggle">
     <button class="btn" id="allcats-btn" type="button" aria-expanded="false">Browse all categories ▾</button>
   </div>
@@ -242,9 +238,16 @@ footer p{margin:0 0 8px}
 </section>
 
 <section class="wrap" id="states">
-  <h3>Browse by state</h3>
-  <p class="hint">Tap a state or province to filter the list below.</p>
-  <div class="catgrid" id="stategid"></div>
+  <div class="sec-head">
+    <div>
+      <h3>Browse by state</h3>
+      <p class="hint">Tap a state or province to filter the list below.</p>
+    </div>
+    <button class="btn" id="state-toggle" type="button" aria-expanded="false">Show states ▾</button>
+  </div>
+  <div id="statewrap" hidden>
+    <div class="catgrid" id="stategid"></div>
+  </div>
 </section>
 
 <section class="wrap" id="list">
@@ -945,23 +948,8 @@ function scrollToList(){
   var el = $("list");
   if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-/* Hero quick category shortcuts (top 6 by count). */
-function renderShortcuts(){
-  var box = $("hero-shortcuts");
-  if (!box) return;
-  var groups = categoryList().slice().sort(function (a, b){ return (b.count || 0) - (a.count || 0); }).slice(0, 6);
-  var h = '<span class="lbl">Popular:</span>';
-  h += groups.map(function (x){
-    return '<button class="chip" type="button" data-cat="' + esc(x.name) + '">' + esc(x.name) + '</button>';
-  }).join("");
-  box.innerHTML = h;
-  box.querySelectorAll(".chip").forEach(function (el){
-    el.addEventListener("click", function(){
-      setCategory(el.getAttribute("data-cat"));
-      scrollToList();
-    });
-  });
-}
+/* Hero shortcuts removed: search + categories live in the single
+   filter bar and the compact top category row. */
 /* Full "Browse all categories" grid — all 340 master categories,
    including 0-count ones, with a name filter. */
 function allCatGroups(){
@@ -1160,7 +1148,6 @@ function loadMeta(){
         catMeta = cats;
         cats.forEach(function (x){ catSlugByName[x.name] = x.slug; });
         renderCats();
-        renderShortcuts();
         renderAllCats();
         updateAllCatsBtn();
         renderStats();
@@ -1178,7 +1165,6 @@ function loadMeta(){
         });
         fillSelect("cat", m.map(function (x){ return x.name; }).sort(), state.category);
         renderCats();
-        renderShortcuts();
         renderAllCats();
         updateAllCatsBtn();
         renderStats();
@@ -1211,35 +1197,26 @@ function loadMeta(){
   renderStateGrid();
   renderCityChips();
   renderCats();
-  renderShortcuts();
   renderAllCats();
   updateAllCatsBtn();
   renderStats();
   render();
   $("live-text").textContent = "Live list";
   $("live-pill").classList.remove("off");
-  $("updated").textContent = "Live list · Updated 2026-12-09 03:43 UTC · Newest first · Every website shown as verified.";
+  $("updated").textContent = "Live list · Updated 2026-12-09 03:48 UTC · Newest first · Every website shown as verified.";
   $("loading").style.display = "none";
   loadMeta();
-  /* Hero search and list search stay in sync; both filter the list
-     live (debounced). Enter / Search button jumps to the list. */
+  /* Single search lives in the filter bar; it filters the list live
+     (debounced). Enter jumps to the list. */
   var deb = null;
   function onSearch(val){
     state.q = (val || "").trim();
-    var qEl = $("q"), hEl = $("q-hero");
-    if (qEl && qEl.value !== val) qEl.value = val;
-    if (hEl && hEl.value !== val) hEl.value = val;
     clearTimeout(deb);
     deb = setTimeout(function (){ applyFilter(); }, 400);
   }
   $("q").addEventListener("input", function (){ onSearch($("q").value); });
-  $("q-hero").addEventListener("input", function (){ onSearch($("q-hero").value); });
-  $("q-hero").addEventListener("keydown", function (ev){
+  $("q").addEventListener("keydown", function (ev){
     if (ev.key === "Enter"){ ev.preventDefault(); applyFilter(); scrollToList(); }
-  });
-  $("hero-search-btn").addEventListener("click", function (){
-    applyFilter();
-    scrollToList();
   });
   $("cat").addEventListener("change", function (){ setCategory($("cat").value); });
   $("launch").addEventListener("change", function (){ state.launch = $("launch").value; applyFilter(); });
@@ -1271,6 +1248,24 @@ function loadMeta(){
     box.hidden = !box.hidden;
     if (!box.hidden) renderAllCats();
     updateAllCatsBtn();
+  });
+  /* Browse-by-State collapse: collapsed by default; the toggle and
+     the nav "States" link both open it. */
+  function setStateOpen(open){
+    var wrap = $("statewrap"), btn = $("state-toggle");
+    if (wrap) wrap.hidden = !open;
+    if (btn) {
+      btn.textContent = open ? "Hide states ▴" : "Show states ▾";
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+  }
+  var stToggle = $("state-toggle");
+  if (stToggle) stToggle.addEventListener("click", function (){
+    setStateOpen($("statewrap").hidden);
+  });
+  var navStates = $("nav-states");
+  if (navStates) navStates.addEventListener("click", function (){
+    setStateOpen(true);
   });
   $("cat-filter").addEventListener("input", function (){ renderAllCats(); });
   /* Full category grid: one delegated listener, not 340. */
