@@ -101,6 +101,8 @@ section .hint{margin:0 0 var(--s2);color:var(--muted);font-size:14px}
 .catcard b{display:block;font-size:15px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .catcard span{display:block;margin-top:6px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .catcard.all b{color:var(--purple)}
+/* Directory / Encyclopedia: A-Z index cards are links, not buttons. */
+a.catcard{text-decoration:none}
 .allcats-toggle{margin-top:16px}
 .allcats{margin-top:14px}
 .allcats .filter-row{margin-bottom:12px;max-width:420px}
@@ -337,6 +339,8 @@ footer .note{color:#8fa1c2}
       <a href="#/registered" data-route="registered">Registered Businesses</a>
       <a href="#/categories" data-route="categories">Categories</a>
       <a href="#/states" data-route="states" id="nav-states">States</a>
+      <a href="#/directory" data-route="directory">Directory</a>
+      <a href="#/encyclopedia" data-route="encyclopedia">Encyclopedia</a>
       <a href="#/how-it-works" data-route="how-it-works">How It Works</a>
       <a href="#/about" data-route="about">About</a>
       <a href="#/contact" data-route="contact">Contact</a>
@@ -636,6 +640,93 @@ footer .note{color:#8fa1c2}
     </section>
   </div>
 
+  <!-- ============ DIRECTORY VIEW ============ -->
+  <div class="view" id="view-directory" data-view="directory">
+    <section class="wrap view-page" id="directory">
+      <div class="view-head">
+        <p class="eyebrow">Directory</p>
+        <h2>Business Directory</h2>
+        <p class="hint">Every working business, A&ndash;Z by name. Pick a letter, search a name, or filter by category, state or city &mdash; then open the business page for the full details.</p>
+      </div>
+      <hr class="divider">
+      <div class="list-box">
+        <div class="sec-head list-head">
+          <div>
+            <h3>Browse A&ndash;Z</h3>
+            <p class="hint" id="dir-count">Loading&hellip;</p>
+          </div>
+          <a class="btn" href="#/encyclopedia">About the Encyclopedia</a>
+        </div>
+        <div class="controls">
+          <div class="row">
+            <div class="search"><span aria-hidden="true">&#8989;</span><input type="search" id="dir-q" placeholder="Search business name&hellip;" autocomplete="off"></div>
+          </div>
+          <div class="row">
+            <div class="chips" id="dir-letters"></div>
+          </div>
+          <div class="row">
+            <select id="dir-cat" aria-label="Category"><option value="">All categories</option></select>
+            <select id="dir-st" aria-label="State or province"><option value="">All states</option></select>
+            <input type="search" id="dir-city" placeholder="City&hellip;" autocomplete="off" aria-label="City">
+          </div>
+          <div class="row cityrow">
+            <span class="lbl">City (from listing text):</span>
+            <div class="citychips" id="dir-citychips"></div>
+          </div>
+        </div>
+        <div class="meta"><span id="dir-info">Loading&hellip;</span></div>
+        <div>
+          <div class="grid" id="dir-grid"></div>
+        </div>
+        <div class="pager">
+          <button class="btn" id="dir-prev" type="button">&larr; Previous</button>
+          <span class="info" id="dir-pageinfo"></span>
+          <button class="btn" id="dir-next" type="button">Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ ENCYCLOPEDIA VIEW ============ -->
+  <div class="view" id="view-encyclopedia" data-view="encyclopedia">
+    <section class="wrap view-page" id="encyclopedia">
+      <div class="view-head">
+        <p class="eyebrow">Encyclopedia</p>
+        <h2>Business Encyclopedia</h2>
+        <p class="hint">One dedicated page for every working business in the directory &mdash; <span id="encyc-total">loading&hellip;</span>.</p>
+      </div>
+      <hr class="divider">
+      <div class="browser-box">
+        <div class="sec-head">
+          <div>
+            <h3>What the Encyclopedia is</h3>
+            <p class="hint">Every business with a confirmed working website gets its own page: business name, category, location, phone number where one is published, a link to its website, the date the website launched and the date it was first seen &mdash; plus related businesses in the same category and area, so you can keep calling down the list.</p>
+          </div>
+        </div>
+        <ol class="steps" style="margin-top:16px">
+          <li><b>Find the business</b><span>Browse the A&ndash;Z index below, or search a name in the Directory.</span></li>
+          <li><b>Open its page</b><span>Every Directory result links to the business&rsquo;s own page.</span></li>
+          <li><b>Call the owner</b><span>Phone number where published, plus the website and launch date.</span></li>
+          <li><b>Keep going</b><span>Related businesses on each page lead to the next call.</span></li>
+        </ol>
+        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
+          <a class="btn primary" href="#/directory">Browse the Directory</a>
+          <a class="btn" href="#/categories">Browse categories</a>
+        </div>
+      </div>
+      <hr class="divider">
+      <div class="list-box">
+        <div class="sec-head list-head">
+          <div>
+            <h3>A&ndash;Z index</h3>
+            <p class="hint" id="encyc-count">Loading&hellip;</p>
+          </div>
+        </div>
+        <div class="catgrid dense" id="encyc-az"></div>
+      </div>
+    </section>
+  </div>
+
   <!-- ============ HOW IT WORKS VIEW ============ -->
   <div class="view" id="view-how" data-view="how-it-works">
     <section class="wrap view-page" id="how-it-works">
@@ -722,6 +813,8 @@ footer .note{color:#8fa1c2}
         <a href="#/registered">Registered Businesses</a>
         <a href="#/categories">Categories</a>
         <a href="#/states">States</a>
+        <a href="#/directory">Directory</a>
+        <a href="#/encyclopedia">Encyclopedia</a>
         <a href="#/how-it-works">How It Works</a>
         <a href="#/about">About</a>
         <a href="#/contact">Contact</a>
@@ -749,7 +842,7 @@ var DATA = [{"d":"tib-eclinical.com","u":"https://tib-eclinical.com","t":"Clinic
    ORDERING: newest first. This script never re-sorts — filtering and
    pagination preserve file order. Do not add a sort here.
    SPA: hash-routed views (#/home, #/new-websites, #/registered, #/categories, #/states,
-   #/how-it-works, #/about, #/contact) switch client-side without a
+   #/directory, #/encyclopedia, #/how-it-works, #/about, #/contact) switch client-side without a
    full reload; legacy #categories / #states anchors map to the same
    views; legacy #categories / #states anchors map to the same
    views.
@@ -1182,11 +1275,21 @@ var STATE_NAMES = {"AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arka
 function $(id){ return document.getElementById(id); }
 
 /* ---- SPA router ---- */
-var ROUTES = { home: "view-home", "new-websites": "view-new", registered: "view-registered", categories: "view-categories", states: "view-states", "how-it-works": "view-how", about: "view-about", contact: "view-contact" };
+var ROUTES = { home: "view-home", "new-websites": "view-new", registered: "view-registered", categories: "view-categories", states: "view-states", directory: "view-directory", encyclopedia: "view-encyclopedia", "how-it-works": "view-how", about: "view-about", contact: "view-contact" };
 var currentView = "home";
 function routeFromHash(){
   var h = location.hash || "#/home";
   var name = h.replace(/^#\/?/, "");
+  /* Directory deep link: #/directory?letter=r opens that letter.
+     The query is stripped before the ROUTES lookup, so plain
+     #/directory still routes exactly as before. */
+  var qi = name.indexOf("?");
+  if (qi !== -1) {
+    var query = name.slice(qi + 1);
+    name = name.slice(0, qi);
+    var m = /(?:^|&)letter=([a-z0-9])/i.exec(query);
+    if (m) dirLetterParam = m[1].toLowerCase();
+  }
   if (!ROUTES[name]) name = "home";
   return name;
 }
@@ -1209,6 +1312,8 @@ function showView(name, opts){
   if (name === "registered") { renderRegistered(); loadRegisteredIndex(); }
   if (name === "categories") { renderCats(); renderAllCats(); renderHomeTopCats(); }
   if (name === "states") { renderStateGrid(); renderHomeStates(); }
+  if (name === "directory") { enterDirectory(); }
+  if (name === "encyclopedia") { loadDirectoryIndex(); renderEncyclopedia(); }
 }
 function goRoute(name){
   if (location.hash === "#/" + name) { showView(name); return; }
@@ -1592,6 +1697,316 @@ function renderNewHome(){
   var prev = $("nw-preview");
   if (prev) prev.innerHTML = rows.slice(0, 6).map(function (r, i){ return cardHtml(r, i + 1); }).join("");
 }
+/* ---- Directory + Encyclopedia ----
+   A-Z directory over the working set, from static per-letter files
+   (data/directory-<letter>.json, built by build_directory.py) plus
+   data/directory-index.json. Letter files load lazily and are cached;
+   a name search loads every letter file once, then filters locally.
+   Every result links to its dedicated business page at
+   business/<slug>.html (slug = domain lowercased, dots -> hyphens).
+   Directory rows are compact {d,n,t,s,p,c,l} — no u/f/e/v fields —
+   so cards here use https://<domain> for the website link and show
+   a phone only when the record has one. City filtering reuses the
+   same CITIES text-match (rowText / rowHasCity) as the Home list.
+   The Encyclopedia view is the landing page for those per-business
+   pages: an explanation, the total count, and an A-Z index linking
+   into the Directory for each letter. */
+var DIR_LETTERS = "abcdefghijklmnopqrstuvwxyz0".split("");
+var dirState = { page: 0, letter: "", q: "", category: "", st: "", city: "" };
+var dirIndex = null;
+var dirIndexLoading = false;
+var dirIndexFailed = false;
+var dirCache = {};       /* letter -> rows */
+var dirLoading = {};     /* letter -> true while a fetch is in flight */
+var dirFailed = {};      /* letter -> true when its fetch failed */
+var dirAllLoading = false; /* true while a full search load is in flight */
+var dirLetterParam = "";   /* ?letter=x from the hash, consumed on entry */
+var dirCityChipsCache = { key: "", html: "" };
+
+function dirSlug(d){ return String(d || "").toLowerCase().replace(/\./g, "-") + ".html"; }
+function dirPageHref(r){ return "business/" + dirSlug(r.d); }
+function dirCardHtml(r, num){
+  var phone = r.p
+    ? '<a class="call" href="' + esc(telHref(r.p)) + '">Call ' + esc(r.p) + '</a>'
+    : '<span class="nophone">No phone listed</span>';
+  var web = "https://" + r.d;
+  var det = '<div class="detail">'
+    + '<div class="drow"><b>Website</b><a href="' + esc(web) + '" target="_blank" rel="noopener noreferrer">' + esc(r.d) + '</a></div>'
+    + (r.p ? '<div class="drow"><b>Phone</b><a href="' + esc(telHref(r.p)) + '">' + esc(r.p) + '</a></div>' : "")
+    + '<div class="drow"><b>Launched</b><span>' + esc(fmtDate(r.l)) + '</span></div>'
+    + '<div class="drow"><b>Business page</b><a href="' + esc(dirPageHref(r)) + '">' + esc(dirPageHref(r)) + '</a></div>'
+    + '</div>';
+  return '<article class="lead">'
+    + '<div class="lead-top"><span class="lead-num">#' + fmtNum(num) + '</span><h4><a href="' + esc(dirPageHref(r)) + '" style="color:inherit;text-decoration:none">' + esc(r.n || r.d) + '</a></h4><span class="badge live">● Live</span></div>'
+    + '<div class="lead-type"><span class="typechip">' + esc(r.t || "—") + '</span><span class="loc">' + esc(loc(r)) + '</span></div>'
+    + '<div class="lead-domain"><a href="' + esc(dirPageHref(r)) + '">' + esc(r.d) + '</a></div>'
+    + '<div class="lead-foot">' + phone + '<span class="launched">Launched ' + esc(fmtDate(r.l)) + '</span>'
+    + '<button class="details-btn" type="button">Details ▾</button></div>'
+    + det
+    + '</article>';
+}
+function dirLoadedRows(){
+  var rows = [];
+  DIR_LETTERS.forEach(function (L){ if (dirCache[L]) rows = rows.concat(dirCache[L]); });
+  return rows;
+}
+function dirCurrentRows(){
+  if (dirState.q) return dirLoadedRows();
+  if (dirState.letter) return dirCache[dirState.letter] || [];
+  return [];
+}
+function dirFilteredRows(){
+  var q = norm(dirState.q);
+  return dirCurrentRows().filter(function (r){
+    if (dirState.category && r.t !== dirState.category) return false;
+    if (dirState.st && (r.s || "") !== dirState.st) return false;
+    if (dirState.city && !rowHasCity(r, dirState.city)) return false;
+    if (q && norm([r.n, r.d, r.p].join(" ")).indexOf(q) === -1) return false;
+    return true;
+  });
+}
+function loadDirectoryIndex(){
+  if (dirIndex || dirIndexLoading) return;
+  dirIndexLoading = true;
+  fetch("data/directory-index.json")
+    .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (j){
+      dirIndexLoading = false;
+      if (j && typeof j.total === "number") dirIndex = j;
+      renderDirLetters();
+      renderEncyclopedia();
+      renderDirectory();
+    })
+    .catch(function (){
+      dirIndexLoading = false;
+      dirIndexFailed = true;
+      renderDirLetters();
+      renderEncyclopedia();
+      renderDirectory();
+    });
+}
+function loadDirectoryLetter(letter){
+  if (!letter || dirCache[letter] || dirLoading[letter]) return;
+  dirLoading[letter] = true;
+  dirFailed[letter] = false;
+  renderDirectory();
+  fetch("data/directory-" + letter + ".json")
+    .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (rows){
+      dirLoading[letter] = false;
+      if (Array.isArray(rows)) dirCache[letter] = rows;
+      renderDirectory();
+    })
+    .catch(function (){
+      dirLoading[letter] = false;
+      dirFailed[letter] = true;
+      renderDirectory();
+    });
+}
+function loadAllDirectoryLetters(){
+  if (dirAllLoading) return;
+  var missing = DIR_LETTERS.filter(function (L){ return !dirCache[L] && !dirLoading[L]; });
+  if (!missing.length) return;
+  dirAllLoading = true;
+  var pending = missing.length;
+  missing.forEach(function (letter){
+    dirLoading[letter] = true;
+    fetch("data/directory-" + letter + ".json")
+      .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (rows){
+        dirLoading[letter] = false;
+        if (Array.isArray(rows)) dirCache[letter] = rows;
+      })
+      .catch(function (){
+        dirLoading[letter] = false;
+        dirFailed[letter] = true;
+      })
+      .then(function (){
+        pending--;
+        if (pending === 0) { dirAllLoading = false; renderDirectory(); }
+        else renderDirectory();
+      });
+  });
+  renderDirectory();
+}
+function renderDirLetters(){
+  var el = $("dir-letters");
+  if (!el) return;
+  el.innerHTML = DIR_LETTERS.map(function (L){
+    var n = (dirIndex && dirIndex.letters) ? (dirIndex.letters[L] || 0) : null;
+    var label = L === "0" ? "#" : L.toUpperCase();
+    return '<button class="chip' + (dirState.letter === L && !dirState.q ? " on" : "") + '" type="button" data-letter="' + L + '">' + label + (n === null ? "" : " (" + fmtNum(n) + ")") + '</button>';
+  }).join("");
+  var countEl = $("dir-count");
+  if (countEl) {
+    countEl.textContent = dirIndexFailed
+      ? "The directory index could not be loaded — tap Refresh to try again."
+      : dirIndex
+      ? fmtNum(dirIndex.total) + " working businesses, A–Z — pick a letter or search a name."
+      : "Loading…";
+  }
+}
+/* Category / state filter options come from the rows actually loaded
+   (one letter, or all letters while searching). The current pick is
+   kept as an option even when it is absent from the loaded rows, so
+   the select never silently drops the filter in force. */
+function fillDirFilters(rows){
+  var cats = {}, sts = {};
+  rows.forEach(function (r){ if (r.t) cats[r.t] = true; if (r.s) sts[r.s] = true; });
+  if (dirState.category) cats[dirState.category] = true;
+  if (dirState.st) sts[dirState.st] = true;
+  fillSelect("dir-cat", Object.keys(cats).sort(), dirState.category);
+  fillSelect("dir-st", Object.keys(sts).sort(), dirState.st);
+}
+/* City chips for the loaded rows: the same CITIES text-match scan as
+   cityCounts(), scoped to the directory rows in view instead of DATA.
+   Cached on the row set so paging and typing do not re-scan. */
+function dirCityCounts(rows){
+  var counts = new Array(CITIES.length).fill(0);
+  var byFirst = {};
+  var cityWords = [];
+  for (var ci = 0; ci < CITIES.length; ci++) {
+    var w = norm(CITIES[ci].n).split(" ").filter(Boolean);
+    cityWords.push(w);
+    var fw = w[0];
+    if (!byFirst[fw]) byFirst[fw] = [];
+    byFirst[fw].push(ci);
+  }
+  rows.forEach(function (r){
+    var words = rowText(r).split(" ");
+    var seen = {};
+    for (var wi = 0; wi < words.length; wi++) {
+      var cand = byFirst[words[wi]];
+      if (!cand) continue;
+      for (var k = 0; k < cand.length; k++) {
+        var idx = cand[k];
+        if (seen[idx]) continue;
+        var cw = cityWords[idx];
+        var ok = false;
+        for (var j = 0; j + cw.length <= words.length; j++) {
+          var m = true;
+          for (var q = 0; q < cw.length; q++) { if (words[j + q] !== cw[q]) { m = false; break; } }
+          if (m) { ok = true; break; }
+        }
+        if (ok) { seen[idx] = true; counts[idx]++; }
+      }
+    }
+  });
+  return counts;
+}
+function renderDirCityChips(rows){
+  var el = $("dir-citychips");
+  if (!el) return;
+  var key = (dirState.q ? "q:" + dirState.q : "letter:" + dirState.letter) + "|" + rows.length + "|city:" + dirState.city;
+  if (dirCityChipsCache.key === key) { el.innerHTML = dirCityChipsCache.html; return; }
+  var counts = dirCityCounts(rows);
+  var idx = [];
+  for (var i = 0; i < CITIES.length; i++) { if (counts[i] > 0) idx.push(i); }
+  idx.sort(function (a, b){ return counts[b] - counts[a]; });
+  var html = idx.slice(0, 8).map(function (i){
+    var c = CITIES[i];
+    return '<button class="chip' + (dirState.city === cityKeyOf(c.n) ? " on" : "") + '" type="button" data-city="' + esc(c.n) + '">' + esc(c.n) + " (" + fmtNum(counts[i]) + ")</button>";
+  }).join("");
+  dirCityChipsCache = { key: key, html: html };
+  el.innerHTML = html;
+}
+function renderDirectory(){
+  var info = $("dir-info"), g = $("dir-grid");
+  var letter = dirState.letter;
+  var loading = !!(letter && dirLoading[letter]) || dirAllLoading;
+  var rows = dirCurrentRows();
+  var list = dirFilteredRows();
+  fillDirFilters(rows);
+  renderDirCityChips(rows);
+  var pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (dirState.page >= pages) dirState.page = pages - 1;
+  if (dirState.page < 0) dirState.page = 0;
+  var start = dirState.page * PAGE_SIZE;
+  var slice = list.slice(start, start + PAGE_SIZE);
+  if (g) {
+    if (!list.length) {
+      g.innerHTML = '<div class="empty">' + (loading ? "Loading…" : (dirFailed[letter] && !dirState.q ? "This letter could not be loaded — tap Refresh to try again." : "No businesses match these filters.")) + '</div>';
+    } else {
+      g.innerHTML = slice.map(function (r, i){ return dirCardHtml(r, start + i + 1); }).join("");
+    }
+  }
+  if (info) {
+    var from = list.length ? start + 1 : 0;
+    var to = Math.min(list.length, start + PAGE_SIZE);
+    var loadNote = loading ? ' · <span class="loading">Loading…</span>' : "";
+    if (dirState.q) {
+      info.innerHTML = list.length
+        ? "Showing <b>" + fmtNum(from) + "–" + fmtNum(to) + "</b> of <b>" + fmtNum(list.length) + "</b> matching &ldquo;" + esc(dirState.q) + "&rdquo;" + loadNote
+        : (loading ? "Searching all letters…" : "No businesses match &ldquo;" + esc(dirState.q) + "&rdquo;");
+    } else {
+      var label = letter === "0" ? "0–9 / symbols" : "&ldquo;" + esc(letter.toUpperCase()) + "&rdquo;";
+      info.innerHTML = list.length
+        ? "Showing <b>" + fmtNum(from) + "–" + fmtNum(to) + "</b> of <b>" + fmtNum(list.length) + "</b> businesses starting with " + label + loadNote
+        : (loading ? "Loading…" : "No businesses match these filters");
+    }
+  }
+  var pi = $("dir-pageinfo");
+  if (pi) pi.textContent = "Page " + (dirState.page + 1) + " of " + fmtNum(pages);
+  var pv = $("dir-prev"), nx = $("dir-next");
+  if (pv) pv.disabled = dirState.page === 0;
+  if (nx) nx.disabled = dirState.page >= pages - 1;
+}
+function enterDirectory(){
+  loadDirectoryIndex();
+  if (dirLetterParam) {
+    var L = dirLetterParam;
+    dirLetterParam = "";
+    if (DIR_LETTERS.indexOf(L) !== -1) {
+      dirState.letter = L;
+      dirState.q = "";
+      var dq = $("dir-q");
+      if (dq) dq.value = "";
+      dirState.page = 0;
+    }
+  }
+  if (!dirState.letter && !dirState.q) {
+    /* First visit: open the first letter that has businesses. */
+    var first = "a";
+    if (dirIndex && dirIndex.letters) {
+      for (var i = 0; i < DIR_LETTERS.length; i++) {
+        if ((dirIndex.letters[DIR_LETTERS[i]] || 0) > 0) { first = DIR_LETTERS[i]; break; }
+      }
+    }
+    dirState.letter = first;
+  }
+  if (dirState.letter) loadDirectoryLetter(dirState.letter);
+  if (dirState.q) loadAllDirectoryLetters();
+  renderDirLetters();
+  renderDirectory();
+}
+function renderEncyclopedia(){
+  var total = dirIndex ? dirIndex.total
+    : (manifest ? manifest.total_rows : SHEET_TOTAL);
+  var totalEl = $("encyc-total");
+  if (totalEl) totalEl.textContent = fmtNum(total) + " businesses";
+  var countEl = $("encyc-count");
+  if (countEl) {
+    countEl.textContent = dirIndexFailed
+      ? "The A–Z index could not be loaded — tap Refresh to try again."
+      : dirIndex
+      ? fmtNum(dirIndex.total) + " businesses, A–Z — tap a letter to open that part of the Directory."
+      : "Loading…";
+  }
+  var az = $("encyc-az");
+  if (!az) return;
+  if (!dirIndex) {
+    az.innerHTML = dirIndexFailed
+      ? '<div class="empty">The A–Z index could not be loaded — tap Refresh to try again.</div>'
+      : "";
+    return;
+  }
+  az.innerHTML = DIR_LETTERS.map(function (L){
+    var n = (dirIndex.letters && dirIndex.letters[L]) || 0;
+    var label = L === "0" ? "# (0–9, symbols)" : L.toUpperCase();
+    return '<a class="catcard" href="#/directory?letter=' + L + '"><b>' + esc(label) + '</b><span>' + fmtNum(n) + ' businesses</span></a>';
+  }).join("");
+}
+
 /* ---- Registered Businesses ----
    Newly registered US/Canada businesses from data/registered/.
    Separate from the working-websites list: own state, own pager,
@@ -2466,7 +2881,7 @@ function loadMeta(){
   renderNewHome();
   $("live-text").textContent = "Live list";
   $("live-pill").classList.remove("off");
-  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-10 04:31 UTC · Newest first · Every website shown as verified.";
+  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-10 04:42 UTC · Newest first · Every website shown as verified.";
   $("loading").style.display = "none";
   loadMeta();
   /* Single search lives in the filter bar; it filters the list live
@@ -2734,6 +3149,72 @@ function loadMeta(){
     }
   });
   attachDetailToggle($("rg-grid"));
+  /* Directory view: letter chips, name search (loads all letters
+     once, then filters locally), category / state / city filters,
+     pager, and the detail toggle on directory cards. */
+  var dirLettersEl = $("dir-letters");
+  if (dirLettersEl) dirLettersEl.addEventListener("click", function (ev){
+    var el = ev.target.closest(".chip");
+    if (!el) return;
+    dirState.letter = el.getAttribute("data-letter");
+    dirState.q = "";
+    var dq = $("dir-q");
+    if (dq) dq.value = "";
+    dirState.category = ""; dirState.st = ""; dirState.city = "";
+    var dc = $("dir-city");
+    if (dc) dc.value = "";
+    dirState.page = 0;
+    loadDirectoryLetter(dirState.letter);
+    renderDirLetters();
+    renderDirectory();
+  });
+  var dirQ = $("dir-q");
+  if (dirQ) {
+    var dirDeb = null;
+    dirQ.addEventListener("input", function (){
+      clearTimeout(dirDeb);
+      dirDeb = setTimeout(function (){
+        dirState.q = (dirQ.value || "").trim();
+        dirState.page = 0;
+        if (dirState.q) loadAllDirectoryLetters();
+        renderDirLetters();
+        renderDirectory();
+      }, 400);
+    });
+  }
+  var dirCat = $("dir-cat");
+  if (dirCat) dirCat.addEventListener("change", function (){ dirState.category = dirCat.value; dirState.page = 0; renderDirectory(); });
+  var dirSt = $("dir-st");
+  if (dirSt) dirSt.addEventListener("change", function (){ dirState.st = dirSt.value; dirState.page = 0; renderDirectory(); });
+  var dirCity = $("dir-city");
+  if (dirCity) {
+    var dirCityTimer = null;
+    dirCity.addEventListener("input", function (){
+      clearTimeout(dirCityTimer);
+      dirCityTimer = setTimeout(function (){
+        dirState.city = dirCity.value.trim() ? cityKeyOf(dirCity.value.trim()) : "";
+        dirState.page = 0;
+        renderDirectory();
+      }, 300);
+    });
+  }
+  var dirCityChips = $("dir-citychips");
+  if (dirCityChips) dirCityChips.addEventListener("click", function (ev){
+    var el = ev.target.closest(".chip");
+    if (!el) return;
+    var name = el.getAttribute("data-city");
+    var key = cityKeyOf(name);
+    dirState.city = dirState.city === key ? "" : key;
+    var dc2 = $("dir-city");
+    if (dc2) dc2.value = dirState.city ? name : "";
+    dirState.page = 0;
+    renderDirectory();
+  });
+  var dirPv = $("dir-prev");
+  if (dirPv) dirPv.addEventListener("click", function (){ if (dirState.page > 0){ dirState.page--; renderDirectory(); } });
+  var dirNx = $("dir-next");
+  if (dirNx) dirNx.addEventListener("click", function (){ dirState.page++; renderDirectory(); });
+  attachDetailToggle($("dir-grid"));
   loadActivityStatus();
 })();
 
