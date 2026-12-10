@@ -1602,30 +1602,62 @@ function render(){
   var key = state.category ? masterKey(state.category) : null;
   var slug = state.category ? catSlugByName[state.category] : null;
   var loadingCat = !!((key && catLoading[key]) || (slug && catLoading[slug]));
-  $("loading").style.display = loadingCat ? "" : "none";
-  if (loadingCat) $("loading").textContent = "Loading full " + state.category + " list…";
+  /* Compute the whole snapshot first: list, grid, result line,
+     loading state and pager — then write them to the DOM together
+     (A5), so a search can never leave a stale grid or a stale
+     Loading next to new results. */
   var list = filteredRows();
   var pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   if (state.page >= pages) state.page = pages - 1;
   if (state.page < 0) state.page = 0;
   var start = state.page * PAGE_SIZE;
   var slice = list.slice(start, start + PAGE_SIZE);
-  if (!list.length) {
-    g.innerHTML = '<div class="empty">No businesses match these filters.</div>';
-  } else {
-    g.innerHTML = slice.map(function (r, i){ return cardHtml(r, start + i + 1); }).join("");
-  }
   var from = list.length ? start + 1 : 0;
   var to = Math.min(list.length, start + PAGE_SIZE);
-  var scope = state.category ? esc(state.category) + " websites"
-    : "newest websites";
-  var note = loadingCat ? ' · <span class="loading">Loading the full list…</span>' : "";
+  /* The result line names every active filter, not just the
+     category: state, country, city, phone-only, search, launch
+     date / date range. */
+  var noun = state.category
+    ? esc(state.category) + " " + (list.length === 1 ? "website" : "websites")
+    : (list.length === 1 ? "newest website" : "newest websites");
+  var emptyNoun = state.category ? esc(state.category) + " websites" : "websites";
+  var bits = [];
+  if (state.st) bits.push("in " + esc(stateName(state.st)));
+  if (state.country === "US") bits.push("in the United States");
+  else if (state.country === "CA") bits.push("in Canada");
+  if (state.city) bits.push("in " + esc(cityDisplayName(state.city)));
+  if (state.phoneOnly) bits.push("with a phone number");
+  if (state.q) bits.push("matching \u201c" + esc(state.q) + "\u201d");
+  if (!hasDateRange() && state.launch) bits.push("launched " + esc(fmtDate(state.launch)));
+  var bitsText = bits.length ? " " + bits.join(", ") : "";
   var rangeNote = hasDateRange()
     ? ' · Launched <b>' + esc(fmtRange(state.from, state.to)) + '</b>'
     : "";
-  $("result-info").innerHTML = list.length
-    ? "Showing <b>" + fmtNum(from) + "–" + fmtNum(to) + "</b> of <b>" + fmtNum(list.length) + "</b> " + scope + rangeNote + note
-    : "No businesses match these filters" + rangeNote;
+  var note = loadingCat ? ' · <span class="loading">Loading the full list…</span>' : "";
+  /* State coverage, computed from the data (never hardcoded): the
+     state filter only ever counts rows that list a state, and
+     most rows list none — say so plainly instead of implying the
+     state list is complete. Shown once the backing rows are the
+     full set for the view (full category file, or a complete
+     embedded set). */
+  var coverage = "";
+  if (state.st && viewRowsComplete()) {
+    var vc = viewStateCoverage();
+    var catLabel = state.category ? esc(state.category) : "listings";
+    coverage = ". Only " + fmtNum(vc.inState) + " of " + fmtNum(vc.total) + " " + catLabel
+      + " list a " + esc(stateName(state.st)) + " state — " + fmtNum(vc.noState) + " of " + fmtNum(vc.total)
+      + " listings have no state on file, so this is not all " + esc(stateName(state.st)) + " " + catLabel + ".";
+  }
+  var gridHtml = !list.length
+    ? '<div class="empty">No businesses match these filters.</div>'
+    : slice.map(function (r, i){ return cardHtml(r, start + i + 1); }).join("");
+  var infoHtml = list.length
+    ? "Showing <b>" + fmtNum(from) + "–" + fmtNum(to) + "</b> of <b>" + fmtNum(list.length) + "</b> " + noun + bitsText + rangeNote + note + coverage
+    : "No " + emptyNoun + bitsText + " match these filters" + rangeNote + coverage;
+  g.innerHTML = gridHtml;
+  $("result-info").innerHTML = infoHtml;
+  $("loading").style.display = loadingCat ? "" : "none";
+  if (loadingCat) $("loading").textContent = "Loading full " + state.category + " list…";
   $("pageinfo").textContent = "Page " + (state.page + 1) + " of " + fmtNum(pages);
   $("prev").disabled = state.page === 0;
   $("next").disabled = state.page >= pages - 1;
@@ -1760,7 +1792,7 @@ function renderNewWebsites(){
   var h = $("nw-verified-count");
   if (h) h.textContent = nwFallback
     ? "50 newest verified websites"
-    : fmtNum(rows.length) + " new verified websites this week";
+    : plural(rows.length, "new verified website", "new verified websites") + " this week";
   fillNwFilters();
   var pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   if (nwState.page >= pages) nwState.page = pages - 1;
@@ -1773,7 +1805,7 @@ function renderNewWebsites(){
     : '<div class="empty">No new verified websites match these filters.</div>';
   var info = $("nw-verified-info");
   if (info) info.innerHTML = list.length
-    ? "Showing <b>" + fmtNum(start + 1) + "–" + fmtNum(Math.min(list.length, start + PAGE_SIZE)) + "</b> of <b>" + fmtNum(list.length) + "</b> new verified websites"
+    ? "Showing <b>" + fmtNum(start + 1) + "–" + fmtNum(Math.min(list.length, start + PAGE_SIZE)) + "</b> of <b>" + fmtNum(list.length) + "</b> " + (list.length === 1 ? "new verified website" : "new verified websites")
     : "No new verified websites match these filters";
   var pi = $("nw-pageinfo");
   if (pi) pi.textContent = "Page " + (nwState.page + 1) + " of " + fmtNum(pages);
@@ -1802,7 +1834,7 @@ function renderNewFresh(){
   var slice = newToday.slice(start, start + PAGE_SIZE);
   if (countEl) countEl.textContent = fmtNum(newToday.length) + " found today — verification in progress";
   if (g) g.innerHTML = slice.map(function (r, i){ return cardHtml(r, start + i + 1); }).join("");
-  if (info) info.innerHTML = "Showing <b>" + fmtNum(start + 1) + "–" + fmtNum(Math.min(newToday.length, start + PAGE_SIZE)) + "</b> of <b>" + fmtNum(newToday.length) + "</b> fresh websites";
+  if (info) info.innerHTML = "Showing <b>" + fmtNum(start + 1) + "–" + fmtNum(Math.min(newToday.length, start + PAGE_SIZE)) + "</b> of <b>" + fmtNum(newToday.length) + "</b> " + (newToday.length === 1 ? "fresh website" : "fresh websites");
   var pi = $("nw-fresh-pageinfo");
   if (pi) pi.textContent = "Page " + (nwFreshState.page + 1) + " of " + fmtNum(pages);
   var pv = $("nw-fresh-prev"), nx = $("nw-fresh-next");
@@ -1831,7 +1863,7 @@ function renderNewHome(){
   var wc = $("nw-home-week");
   if (wc) wc.textContent = nwFallback
     ? "50 newest verified websites"
-    : fmtNum(rows.length) + " new verified websites this week";
+    : plural(rows.length, "new verified website", "new verified websites") + " this week";
   var fc = $("nw-home-fresh");
   if (fc) {
     if (newToday) fc.textContent = fmtNum(newToday.length) + " fresh today — verification in progress";
@@ -2217,10 +2249,14 @@ var regRangePendingNext = false;
 var regRangeListLen = 0;
 var regRangeComplete = true;
 
-/* Row source: a state code ("TX") or a category ("cat:<slug>").
-   Both share the exact same on-demand chunk pager below. */
+/* Row source: a state code ("TX"), "ALL" (every state), or a
+   category ("cat:<slug>"). All share the exact same on-demand
+   chunk pager below. */
 function rgKey(){
-  return rgState.cat ? "cat:" + rgState.cat : rgState.st;
+  /* "" state = All states: a real source ("ALL") paging every
+     state's chunks in index order — picking All states no longer
+     snaps back (A1). */
+  return rgState.cat ? "cat:" + rgState.cat : (rgState.st || "ALL");
 }
 function rgIsCat(){ return !!rgState.cat; }
 /* State filter inside a category: "" = All states. Only meaningful
@@ -2290,8 +2326,27 @@ function regChunkDir(key){
 }
 /* Chunk n of a source: chunk 0 keeps the base file name
    (tx.json / business-consulting.json), chunk n>=1 is
-   <base>-<n>.json (tx-1.json ...). */
+   <base>-<n>.json (tx-1.json ...). For the All-states source the
+   global chunk n belongs to the state whose cumulative chunk
+   count first exceeds n (2,000 rows per chunk, states in index
+   order) — so a direct page jump lands on the right state's
+   chunk file without walking the earlier states. */
+function regAllChunkFile(n){
+  var states = (regIndex && Array.isArray(regIndex.states)) ? regIndex.states : [];
+  var acc = 0;
+  for (var i = 0; i < states.length; i++) {
+    var c = states[i].chunks || 0;
+    if (n < acc + c) {
+      var m = n - acc;
+      var base = regFileFor(states[i].code);
+      return m ? base.replace(/\.json$/i, "") + "-" + m + ".json" : base;
+    }
+    acc += c;
+  }
+  return states.length ? regFileFor(states[states.length - 1].code) : "";
+}
 function regChunkFile(key, n){
+  if (key === "ALL") return regAllChunkFile(n);
   var slug = rgCatSlug(key);
   var base = slug ? slug + ".json" : regFileFor(key);
   if (!n) return base;
@@ -2312,8 +2367,35 @@ function regCatEntry(slug){
   return null;
 }
 function regSourceEntry(key){
+  if (key === "ALL") return regAllEntry();
   var slug = rgCatSlug(key);
   return slug ? regCatEntry(slug) : regIndexEntry(key);
+}
+/* Synthetic "All states" source: every state's rows, newest
+   first per state, states in index order. Totals come from the
+   live index — never hardcoded (the built total moves as
+   future-dated rows are excluded from the files). */
+function regAllEntry(){
+  if (!regIndex || !Array.isArray(regIndex.states)) return null;
+  var total = (typeof regIndex.total === "number") ? regIndex.total : 0;
+  var shown = 0, phones = 0, chunks = 0, sumTotal = 0;
+  regIndex.states.forEach(function (s){
+    sumTotal += s.total || 0; shown += s.shown || 0;
+    phones += s.with_phone || 0; chunks += s.chunks || 0;
+  });
+  if (!total) total = sumTotal;
+  return { code: "ALL", name: "All states", total: total, shown: shown, with_phone: phones, chunks: chunks };
+}
+/* With-phone count for the source actually on screen (A3): the
+   state total, the category total, or — inside a category+state —
+   the exact count from cat-state-counts, when that file has
+   loaded. Callers disable the phone filter only on a known 0. */
+function rgPhonesForCurrentSource(){
+  if (rgIsCat() && rgState.catSt) {
+    var exact = regCatStatePhoneCount(rgState.cat, rgState.catSt);
+    if (exact !== null) return exact;
+  }
+  return regWithPhone(rgKey());
 }
 function regTotalChunks(key){
   var e = regSourceEntry(key);
@@ -2364,6 +2446,15 @@ function rgDateCounts(key){
     return (regCatDateIndex && regCatDateIndex[rgState.cat]) || {};
   }
   if (!regDateIndexLoaded) return null;
+  if (key === "ALL") {
+    /* All states: merge every state's per-day counts. */
+    var merged = {};
+    (regIndex.states || []).forEach(function (s){
+      var m = (regDateIndex && regDateIndex[s.code]) || {};
+      Object.keys(m).forEach(function (d){ merged[d] = (merged[d] || 0) + (m[d] || 0); });
+    });
+    return merged;
+  }
   return (regDateIndex && regDateIndex[key]) || {};
 }
 function rgRange(){
@@ -2497,7 +2588,8 @@ function regRows(){
       });
     }
     var code = rgState.st;
-    return regPhoneRows.filter(function (r){ return r.s === code; });
+    /* All states ("") takes the whole with-phone set. */
+    return regPhoneRows.filter(function (r){ return !code || r.s === code; });
   }
   return regLoaded[rgKey()] || [];
 }
@@ -2583,6 +2675,14 @@ function renderRegistered(){
   var info = $("rg-info"), g = $("rg-grid"), countEl = $("rg-count");
   var key = rgKey();
   var entry = regSourceEntry(key);
+  /* Pager buttons stay disabled while a list is loading or failed
+     (A4): they must never invite paging on an empty "Loading…"
+     view. */
+  function rgPagerOff(){
+    var a = $("rg-prev"), b = $("rg-next");
+    if (a) a.disabled = true;
+    if (b) b.disabled = true;
+  }
   /* Category mode: the list spans all states and the state select
      is ignored — disable it and say so, so a Striker is never
      confused about what list they are paging through. */
@@ -2631,6 +2731,14 @@ function renderRegistered(){
   }
   if (countEl) {
     if (regIndexFailed) countEl.textContent = "Registered businesses could not be loaded — tap Refresh to try again.";
+    else if (!regIndex) countEl.textContent = "Loading…";
+    /* A6: while the source's rows have not loaded yet, show a
+       loading state — never "Showing newest 0 of N". The same
+       applies to a category+state whose rows all sit in chunks
+       that have not loaded yet (exact total known, 0 loaded). */
+    else if (rgState.contact === "phone" && !regPhoneRows && !regPhoneFailed) countEl.textContent = "Loading phone list…";
+    else if (rgState.contact !== "phone" && !regLoaded[key] && regTotalChunks(key) > 0) countEl.textContent = "Loading registered businesses…";
+    else if (inCatState && rgState.contact !== "phone" && !rangeActive && regCatStateLoadedRows().length === 0 && exactCatState !== null && exactCatState > 0 && regMoreChunks(key)) countEl.textContent = "Loading…";
     else if (entry) {
       /* Category label goes before "registered businesses":
          "Showing newest X of Y Business Consulting registered
@@ -2721,6 +2829,7 @@ function renderRegistered(){
       : "";
     var pi0 = $("rg-pageinfo");
     if (pi0) pi0.textContent = "";
+    rgPagerOff();
     return;
   }
   /* A range is set but its per-day index is still loading: wait
@@ -2732,18 +2841,23 @@ function renderRegistered(){
     if (g) g.innerHTML = "";
     var piDate = $("rg-pageinfo");
     if (piDate) piDate.textContent = "";
+    if (countEl) countEl.textContent = "Loading date index…";
+    rgPagerOff();
     return;
   }
   if (rgState.contact === "phone") {
     if (regPhoneFailed) {
       if (info) info.textContent = "The phone list could not be loaded — tap Refresh to try again.";
       if (g) g.innerHTML = '<div class="empty">The phone list could not be loaded — tap Refresh to try again.</div>';
+      if (countEl) countEl.textContent = "The phone list could not be loaded — tap Refresh to try again.";
+      rgPagerOff();
       return;
     }
     if (!regPhoneRows) {
       if (info) info.textContent = "Loading…";
       if (g) g.innerHTML = "";
       loadRegisteredPhone();
+      rgPagerOff();
       return;
     }
   } else {
@@ -2751,12 +2865,15 @@ function renderRegistered(){
     if (regFailed[path0] && !regLoaded[key]) {
       if (info) info.textContent = "This list could not be loaded — tap Refresh to try again.";
       if (g) g.innerHTML = '<div class="empty">This list could not be loaded — tap Refresh to try again.</div>';
+      if (countEl) countEl.textContent = "This list could not be loaded — tap Refresh to try again.";
+      rgPagerOff();
       return;
     }
     if (!regLoaded[key]) {
       if (info) info.textContent = "Loading…";
       if (g) g.innerHTML = "";
       loadRegisteredSource(key);
+      rgPagerOff();
       return;
     }
   }
@@ -2961,16 +3078,36 @@ function renderRegistered(){
   /* Next stays enabled while unloaded chunks remain — not just
      while the loaded list has another page. The phone set is
      complete once loaded, so it pages within itself. An exact
-     total of 0 disables Next outright (no rows to page to). */
+     total of 0 disables Next outright (no rows to page to).
+     A4: an empty current list has no next page at all, however
+     many chunks remain unloaded — "Page 1 of 1" never offers a
+     clickable Next. */
   var hasMoreChunks = rgState.contact !== "phone" && regMoreChunks(key);
   /* In a sparse date range, "more" means more RANGE chunks remain
      — not more source chunks. */
   if (rangePrefix) hasMoreChunks = !rangePrefix.complete;
-  if (nx) nx.disabled = !!regChunkLoading[key] || exactTotal === 0 || (range && range.count === 0) || (rgState.page >= pages - 1 && !hasMoreChunks);
+  if (nx) nx.disabled = !!regChunkLoading[key] || exactTotal === 0 || (range && range.count === 0) || (rgState.page >= pages - 1 && (!hasMoreChunks || list.length === 0));
   var rc = $("rg-contact");
+  /* A3: the Has-phone filter is disabled, with an honest note,
+     while the current source has no phone numbers at all — the
+     count comes from the live index (never hardcoded), so the
+     chip re-enables itself as soon as numbers exist. */
+  var rgPhones = regIndex ? rgPhonesForCurrentSource() : null;
+  var rgNoPhones = rgPhones === 0;
   if (rc) rc.querySelectorAll(".chip").forEach(function (b){
     b.classList.toggle("on", b.getAttribute("data-contact") === rgState.contact);
+    if (b.getAttribute("data-contact") === "phone") {
+      b.disabled = rgNoPhones;
+      b.title = rgNoPhones ? "No phone numbers yet — the phone finder is filling them in" : "";
+    }
   });
+  if (rgNoPhones) {
+    var phoneScope = rgIsCat()
+      ? (catName + (inCatState ? " in " + stateName(rgState.catSt) : ""))
+      : ((entry && entry.name) || rgState.st || "All states");
+    var modeEl2 = $("rg-mode");
+    if (modeEl2) modeEl2.textContent += " No phone numbers yet in " + phoneScope + " — the phone finder is filling them in.";
+  }
 }
 function loadRegisteredIndex(){
   if (regIndex || regIndexLoading) return;
@@ -2985,11 +3122,11 @@ function loadRegisteredIndex(){
       states.forEach(function (s){ if (s.code && s.file) regFileByCode[s.code] = s.file; });
       var sel = $("rg-st");
       if (sel && states.length) {
-        /* "All states" is the category-mode default: it keeps the
-           all-states category view. In state mode it is not a valid
-           source — the change handler snaps it back (see below). */
+        /* "All states" is the all-states source (key ALL): picking
+           it pages every state's chunks. Counts carry the dataset
+           label (D22) — registered businesses, not websites. */
         sel.innerHTML = '<option value="">All states</option>' + states.map(function (s){
-          return '<option value="' + esc(s.code) + '">' + esc(s.name || s.code) + " (" + esc(s.code) + ") — " + fmtNum(s.total || 0) + "</option>";
+          return '<option value="' + esc(s.code) + '">' + esc(s.name || s.code) + " (" + esc(s.code) + ") — " + fmtNum(s.total || 0) + " registered businesses</option>";
         }).join("");
       }
       /* Category browse: every category from the index, name +
@@ -3002,12 +3139,13 @@ function loadRegisteredIndex(){
         catSel.innerHTML = '<option value="">All categories</option>' + cats.slice().sort(function (a, b){
           return String(a.name || a.slug || "").localeCompare(String(b.name || b.slug || ""));
         }).map(function (c){
-          return '<option value="' + esc(c.slug) + '">' + esc(c.name || c.slug) + " — " + fmtNum(c.total || 0) + "</option>";
+          return '<option value="' + esc(c.slug) + '">' + esc(c.name || c.slug) + " — " + fmtNum(c.total || 0) + " registered businesses</option>";
         }).join("");
       }
       /* Default state is the first by total (index is sorted total
-         desc); keep the current one if it is in the index. */
-      if (states.length && !regIndexEntry(rgState.st)) rgState.st = states[0].code;
+         desc); keep the current one if it is in the index. "" is
+         the All-states source and is kept as-is. */
+      if (states.length && rgState.st && !regIndexEntry(rgState.st)) rgState.st = states[0].code;
       if (sel) sel.value = rgIsCat() ? (rgState.catSt || "") : rgState.st;
       if (catSel) {
         if (rgState.cat && !regCatEntry(rgState.cat)) rgState.cat = "";
@@ -3187,9 +3325,14 @@ function renderHomeStates(){
   var entries = Object.keys(stateCountsCache).map(function (code){
     return { code: code, count: stateCountsCache[code] };
   }).sort(function (a, b){ return b.count - a.count; }).slice(0, 8);
+  /* Same known-state treatment as the States view: label the
+     counts and show how many listings carry no state at all. */
+  var hsCov = workingStateCoverage();
+  var hsNote = '<p class="hint" style="grid-column:1/-1">' + fmtNum(hsCov.noState) + ' of ' + fmtNum(hsCov.total)
+    + ' working websites have no state on file.</p>';
   g.innerHTML = entries.map(function (e){
     return '<button class="catcard" type="button" data-st="' + esc(e.code) + '"><b>' + esc(e.code) + ' — ' + esc(stateName(e.code)) + '</b><span>' + plural(e.count, "website", "websites") + ' with known state</span></button>';
-  }).join("");
+  }).join("") + hsNote;
   g.querySelectorAll(".catcard").forEach(function (el){
     el.addEventListener("click", function(){
       setState(el.getAttribute("data-st"));
@@ -3257,7 +3400,7 @@ function fillStateSelect(){
   }).sort(function (a, b){ return b.count - a.count; });
   var html = '<option value="">All states</option>';
   entries.forEach(function (e){
-    html += '<option value="' + esc(e.code) + '">' + esc(stateName(e.code)) + " (" + esc(e.code) + ") — " + fmtNum(e.count) + "</option>";
+    html += '<option value="' + esc(e.code) + '">' + esc(stateName(e.code)) + " (" + esc(e.code) + ") — " + fmtNum(e.count) + " with known state</option>";
   });
   sel.innerHTML = html;
   sel.value = state.st || "";
@@ -3272,7 +3415,14 @@ function renderStateGrid(){
   var qf = $("st-filter");
   var q = qf ? (qf.value || "").trim().toLowerCase() : "";
   if (q) entries = entries.filter(function (e){ return (e.code + " " + stateName(e.code)).toLowerCase().indexOf(q) !== -1; });
-  el.innerHTML = entries.map(function (e){
+  /* Known-state counts only: most working websites list no state
+     at all — show the unaccounted total next to the grid (D21:
+     numbers from the manifest at runtime, never hardcoded). */
+  var cov = workingStateCoverage();
+  var summary = '<p class="hint">Only ' + fmtNum(cov.withState) + ' of ' + fmtNum(cov.total)
+    + ' working websites list a state — ' + fmtNum(cov.noState)
+    + ' have no state on file, so these counts are known-state counts only.</p>';
+  el.innerHTML = summary + entries.map(function (e){
     return '<button class="catcard' + (state.st === e.code ? " active" : "") + '" type="button" data-st="' + esc(e.code) + '"><b>' + esc(e.code) + ' — ' + esc(stateName(e.code)) + '</b><span>' + plural(e.count, "website", "websites") + ' with known state</span></button>';
   }).join("");
   renderHomeStates();
@@ -3300,6 +3450,11 @@ function setState(code){
   state.page = 0;
   var sel = $("st");
   if (sel) sel.value = state.st;
+  /* Filters are independent: changing the state never touches the
+     category select — re-assert it so a rebuild elsewhere cannot
+     silently show the wrong category. */
+  var catSel = $("cat");
+  if (catSel) catSel.value = state.category;
   render();
 }
 function setCity(name){
@@ -3353,7 +3508,15 @@ function loadCategoryFile(name){
             var s2 = catSlugByName[cn];
             return !s2 || !!catCache["file:" + s2];
           });
-          if (allIn) delete catLoading[key];
+          /* A failed file must not strand "Loading…" forever: once
+             no mapped file is still in flight, the loading flag
+             clears (A5) — the banner already says the full list
+             could not be loaded. */
+          var anyPending = maps.some(function (cn){
+            var s2 = catSlugByName[cn];
+            return !!s2 && !!catLoading["file:" + s2];
+          });
+          if (allIn || !anyPending) delete catLoading[key];
           var b = $("banner");
           b.textContent = "The full " + name + " list could not be loaded — showing the newest matches instead. Tap Refresh to try again.";
           b.classList.add("show");
@@ -3388,6 +3551,11 @@ function setCategory(cat){
   state.category = cat || "";
   $("cat").value = state.category;
   state.page = 0;
+  /* Filters are independent: changing the category never resets
+     the state — re-assert the state select so it keeps showing
+     the filter in force. */
+  var stSel = $("st");
+  if (stSel) stSel.value = state.st;
   $("banner").classList.remove("show");
   renderCats();
   renderAllCats();
@@ -3479,7 +3647,7 @@ function loadMeta(){
   renderNewHome();
   $("live-text").textContent = "Live list";
   $("live-pill").classList.remove("off");
-  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-10 06:03 UTC · Newest first · Every website shown as verified.";
+  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-10 06:12 UTC · Newest first · Every website shown as verified.";
   $("loading").style.display = "none";
   loadMeta();
   /* Single search lives in the filter bar; it filters the list live
@@ -3729,10 +3897,12 @@ function loadMeta(){
       renderRegistered();
       return;
     }
-    /* State mode needs a real state source — "All states" is not
-       one, so snap the select back to the current state. */
-    if (!rgSt.value) { rgSt.value = rgState.st; return; }
-    rgState.st = rgSt.value; rgState.page = 0; regRangePendingNext = false; if (rgState.contact === "phone") loadRegisteredPhone(); else loadRegisteredSource(rgKey()); renderRegistered();
+    /* "" = All states: a real source (key ALL) paging every
+       state's chunks — no snap-back (A1). A Has-phone filter on
+       a 0-phone source falls back to All (A3). */
+    rgState.st = rgSt.value || ""; rgState.page = 0; regRangePendingNext = false;
+    if (regIndex && rgState.contact === "phone" && rgPhonesForCurrentSource() === 0) rgState.contact = "all";
+    if (rgState.contact === "phone") loadRegisteredPhone(); else loadRegisteredSource(rgKey()); renderRegistered();
   });
   /* Category browse: switching the category switches the row
      source from the state chunks to that category's chunk files
@@ -3744,9 +3914,19 @@ function loadMeta(){
      picked. */
   var rgCat = $("rg-cat");
   if (rgCat) rgCat.addEventListener("change", function (){
+    var wasCat = rgState.cat;
     rgState.cat = rgCat.value || "";
+    /* Entering a category carries the state filter over (A2):
+       the state select keeps showing the same state and the
+       category narrows to it — changing the category never
+       resets the state. Leaving a category restores the state
+       view with that state still in force; the carried state
+       persists when switching categories until All states is
+       picked inside one. */
+    if (rgState.cat && !wasCat) rgState.catSt = rgState.st;
     rgState.page = 0;
     regRangePendingNext = false;
+    if (regIndex && rgState.contact === "phone" && rgPhonesForCurrentSource() === 0) rgState.contact = "all";
     if (rgState.contact === "phone") loadRegisteredPhone();
     else loadRegisteredSource(rgKey());
     renderRegistered();
