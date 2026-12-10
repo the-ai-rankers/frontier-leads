@@ -1411,6 +1411,10 @@ function fmtRange(from, to){
   if (to) return "up to " + fmtDate(to);
   return "";
 }
+function yearOf(iso){
+  var m = /^(\d{4})-/.exec(iso || "");
+  return m ? +m[1] : 0;
+}
 /* ---- date-range commit (home working list) ----
    A native date input fires `input` AND `change` on EVERY
    keystroke that yields a parseable date — while the user is still
@@ -1446,6 +1450,13 @@ function commitDateFilters(){
   clearTimeout(dateCommitTimer); dateCommitTimer = null;
   var dFrom = $("date-from"), dTo = $("date-to");
   var from = dFrom ? dFrom.value : "", to = dTo ? dTo.value : "";
+  /* A year below 1000 is a year still being typed: every 4-digit
+     year passes through 000d/00dd/0ddd, and a commit can fire
+     mid-typing if the main thread stalls between keystrokes. Never
+     let such a value into state, swap with it, or write it back —
+     keep the last committed value for that side instead. */
+  if (from && yearOf(from) < 1000) from = state.from;
+  if (to && yearOf(to) < 1000) to = state.to;
   if (from && to && from > to) { var tmp = from; from = to; to = tmp; }
   state.from = from; state.to = to;
   syncDateInputs();
@@ -2498,6 +2509,11 @@ function rgCommitDateFilters(){
   clearTimeout(rgDateCommitTimer); rgDateCommitTimer = null;
   var rgFrom = $("rg-from"), rgTo = $("rg-to");
   var from = rgFrom ? rgFrom.value : "", to = rgTo ? rgTo.value : "";
+  /* A year below 1000 is a year still being typed (see
+     commitDateFilters): never let it into state, swap with it, or
+     write it back — keep the last committed value for that side. */
+  if (from && yearOf(from) < 1000) from = rgState.from;
+  if (to && yearOf(to) < 1000) to = rgState.to;
   if (from && to && from > to) { var tmp = from; from = to; to = tmp; }
   rgState.from = from; rgState.to = to;
   rgSyncDateInputs();
@@ -2792,9 +2808,25 @@ function renderRegistered(){
     if (rgCounts) {
       var rgDays = Object.keys(rgCounts).sort();
       if (rgDays.length) {
+        /* Never rewrite min/max into a field the user is typing
+           in, and never rewrite an unchanged bound: Chrome clears
+           a date input's in-progress value when its min/max are
+           re-assigned (even to the same values) while the value
+           sits outside the bounds. Typing To Dec 9 in the Texas
+           view (max Dec 4) was wiped this way on every mid-typing
+           render — and again when the date-index fetch landed
+           mid-typing. A deferred bound lands on the next render
+           once the field is blurred. */
         var rgDf = $("rg-from"), rgDt = $("rg-to");
-        if (rgDf) { rgDf.min = rgDays[0]; rgDf.max = rgDays[rgDays.length - 1]; }
-        if (rgDt) { rgDt.min = rgDays[0]; rgDt.max = rgDays[rgDays.length - 1]; }
+        var rgMin = rgDays[0], rgMax = rgDays[rgDays.length - 1];
+        if (rgDf && document.activeElement !== rgDf) {
+          if (rgDf.min !== rgMin) rgDf.min = rgMin;
+          if (rgDf.max !== rgMax) rgDf.max = rgMax;
+        }
+        if (rgDt && document.activeElement !== rgDt) {
+          if (rgDt.min !== rgMin) rgDt.min = rgMin;
+          if (rgDt.max !== rgMax) rgDt.max = rgMax;
+        }
       }
     }
   }
@@ -3266,9 +3298,19 @@ function loadRegisteredChunk(key, n){
   regChunkLoading[key] = true;
   regFailed[path] = false;
   if (key === rgKey()) renderRegistered();
-  fetch(path)
+  /* A chunk fetch that never settles (stalled connection) would
+     otherwise leave regChunkLoading[key] stuck true forever: Next
+     stays disabled and a direct jump sits on "Loading page…" with
+     no recovery short of a reload. Abort after 15s so the failure
+     path below runs instead — the view then says the page could
+     not be loaded and Refresh retries it. */
+  var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var chunkTimer = ctrl ? setTimeout(function (){ try { ctrl.abort(); } catch (e) {} }, 15000) : null;
+  function chunkDone(){ if (chunkTimer) clearTimeout(chunkTimer); }
+  fetch(path, ctrl ? { signal: ctrl.signal } : undefined)
     .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(function (rows){
+      chunkDone();
       regLoading[path] = false;
       regChunkLoading[key] = false;
       /* Contiguous chunk (the next one in sequence): append to the
@@ -3330,6 +3372,7 @@ function loadRegisteredChunk(key, n){
       }
     })
     .catch(function (){
+      chunkDone();
       regLoading[path] = false;
       regChunkLoading[key] = false;
       regFailed[path] = true;
@@ -3731,7 +3774,7 @@ function loadMeta(){
   renderNewHome();
   $("live-text").textContent = "Live list";
   $("live-pill").classList.remove("off");
-  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-10 06:32 UTC · Newest first · Every website shown as verified.";
+  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-10 06:52 UTC · Newest first · Every website shown as verified.";
   $("loading").style.display = "none";
   loadMeta();
   /* Single search lives in the filter bar; it filters the list live
