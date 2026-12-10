@@ -1411,6 +1411,50 @@ function fmtRange(from, to){
   if (to) return "up to " + fmtDate(to);
   return "";
 }
+/* ---- date-range commit (home working list) ----
+   A native date input fires `input` AND `change` on EVERY
+   keystroke that yields a parseable date — while the user is still
+   typing the year, Chrome reports the intermediate years 0002,
+   0020, 0202 before the final 2026. Reacting to each of those
+   immediately (the old onDateChange) read both fields, swapped an
+   inverted pair and WROTE the swapped values back into the DOM —
+   including into the field the user was still typing in. That
+   programmatic write resets Chrome's in-progress edit state, so
+   the remaining digits land in a cleared field: the year ends up
+   0006, the other field shows the swapped intermediate year
+   (0002), the label reads "Dec 1, 0002 – Dec 9, 0006" and the
+   filter matches nothing. The fix: typing only (re)schedules a
+   commit after a quiet period; the commit — the only place that
+   reads the fields, swaps and filters — runs once the user has
+   stopped typing, and it never writes back into the field that
+   still has focus (that write is deferred to blur, see
+   syncDateInputs). A calendar-popup pick is a single change with
+   no further typing, so it commits the same way. */
+var dateCommitTimer = null;
+function syncDateInputs(){
+  var dFrom = $("date-from"), dTo = $("date-to");
+  if (dFrom && document.activeElement !== dFrom && dFrom.value !== state.from) dFrom.value = state.from;
+  if (dTo && document.activeElement !== dTo && dTo.value !== state.to) dTo.value = state.to;
+}
+function dateInputsSettled(){
+  var dFrom = $("date-from"), dTo = $("date-to");
+  var from = dFrom ? dFrom.value : "", to = dTo ? dTo.value : "";
+  if (from && to && from > to) { var tmp = from; from = to; to = tmp; }
+  return from === state.from && to === state.to;
+}
+function commitDateFilters(){
+  clearTimeout(dateCommitTimer); dateCommitTimer = null;
+  var dFrom = $("date-from"), dTo = $("date-to");
+  var from = dFrom ? dFrom.value : "", to = dTo ? dTo.value : "";
+  if (from && to && from > to) { var tmp = from; from = to; to = tmp; }
+  state.from = from; state.to = to;
+  syncDateInputs();
+  applyFilter();
+}
+function scheduleDateCommit(){
+  clearTimeout(dateCommitTimer);
+  dateCommitTimer = setTimeout(commitDateFilters, 300);
+}
 function telHref(p){ return "tel:" + String(p).replace(/[^0-9+]/g, ""); }
 function loc(r){ var st = (r.cs && r.cs !== r.s) ? r.cs : r.s; var s = [r.c, st].filter(Boolean).join(" / "); return s || "—"; }
 function norm(s){
@@ -1687,46 +1731,30 @@ function updateFilterActive(){
     });
   }
 }
-function animateStat(el, value){
-  if (!el) return;
-  var target = Number(value || 0);
-  var reduced = (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  if (!target || reduced || typeof requestAnimationFrame !== "function") { el.textContent = fmtNum(target); return; }
-  var start = null, dur = 600;
-  function step(ts){
-    if (start === null) start = ts;
-    var p = Math.min(1, (ts - start) / dur);
-    el.textContent = fmtNum(Math.round(target * (1 - Math.pow(1 - p, 3))));
-    if (p < 1) requestAnimationFrame(step);
-  }
-  requestAnimationFrame(step);
-}
-function setStat(id, value){ var el = $(id); if (el) animateStat(el, value); }
+/* Hero/quick stats are written once, directly, with the final number.
+   No count-up animation: animating 0 -> target flashes wrong
+   intermediate numbers mid-flight (e.g. 3,435 / 382,915 / 297 sampled
+   ~70ms into the 600ms ease-out). Until the live manifest arrives the
+   "—" placeholders from static-dashboard-head.html stay in place — a
+   stale build-time snapshot must never paint, even briefly. */
+function setStat(id, value){ var el = $(id); if (el) el.textContent = fmtNum(Number(value || 0)); }
 function renderStats(){
-  if (manifest) {
-    /* D20: the stats follow the list actually rendered — DATA
-       when it is on file — never a cached manifest total. */
-    var workingTotal = (typeof DATA !== "undefined" && DATA.length) ? DATA.length : manifest.total_rows;
-    setStat("st-total", workingTotal);
-    setStat("st-live", workingTotal);
-    setStat("st-phone", manifest.total_with_phone || 0);
-    setStat("st-cat", manifest.total_master_categories || manifest.total_categories || 0);
-    setStat("st-reg", manifest.registered_total || 0);
-    setStat("st-new", manifest.new_today_rows || 0);
-    setStat("qs-working", workingTotal);
-    setStat("qs-registered", manifest.registered_total || 0);
-    setStat("qs-fresh", manifest.new_today_rows || 0);
-    return;
-  }
-  var phone = 0;
-  var catSet = {};
-  DATA.forEach(function (r){ if (r.p) phone++; catSet[r.t] = true; });
-  setStat("st-total", SHEET_TOTAL);
-  setStat("st-live", SHEET_TOTAL);
-  setStat("st-phone", phone);
-  setStat("st-cat", masterMeta ? masterMeta.length : Object.keys(catSet).length);
-  setStat("qs-working", SHEET_TOTAL);
-  ["st-reg", "st-new", "qs-registered", "qs-fresh"].forEach(function (id){ var el = $(id); if (el) el.textContent = "—"; });
+  /* No manifest yet -> show nothing. The old fallback painted the
+     build-time SHEET_TOTAL snapshot at init and the manifest
+     overwrote it a moment later — a stale flash. */
+  if (!manifest) return;
+  /* D20: the stats follow the list actually rendered — DATA
+     when it is on file — never a cached manifest total. */
+  var workingTotal = (typeof DATA !== "undefined" && DATA.length) ? DATA.length : manifest.total_rows;
+  setStat("st-total", workingTotal);
+  setStat("st-live", workingTotal);
+  setStat("st-phone", manifest.total_with_phone || 0);
+  setStat("st-cat", manifest.total_master_categories || manifest.total_categories || 0);
+  setStat("st-reg", manifest.registered_total || 0);
+  setStat("st-new", manifest.new_today_rows || 0);
+  setStat("qs-working", workingTotal);
+  setStat("qs-registered", manifest.registered_total || 0);
+  setStat("qs-fresh", manifest.new_today_rows || 0);
 }
 /* ---- New Websites ----
    Two groups, kept separate from the main list (own state, own
@@ -2408,13 +2436,15 @@ function regWithPhone(key){
 function regMoreChunks(key){
   return (regChunksLoaded[key] || 0) < regTotalChunks(key);
 }
-/* Direct page jump: plain state browse, All contact, no search.
-   The full state total is browsable by fetching the single chunk
-   that holds the requested page — never by walking every chunk
-   before it. Category browse, the No-phone-yet filter and search
-   keep the existing sequential chunk loading. */
+/* Direct page jump: plain state or category browse, All contact,
+   no search. The full source total is browsable by fetching the
+   single chunk that holds the requested page — never by walking
+   every chunk before it. A category narrowed to one state, the
+   No-phone-yet filter and search keep the existing sequential
+   chunk loading: their rows are sparse across the source chunks,
+   so no single chunk holds the requested page. */
 function regDirectJump(){
-  return !rgIsCat() && rgState.contact === "all" && !rgState.q;
+  return rgState.contact === "all" && !rgState.q && (!rgIsCat() || !rgState.catSt);
 }
 /* Page jumps also work on the Has-phone set: it is loaded whole,
    so any page is already in memory. A directly-jumpable date range
@@ -2435,6 +2465,51 @@ function regCachedRows(key){
    the client never scans the whole source to find it. One end of
    the range may be left open. */
 function rgHasDateRange(){ return !!(rgState.from || rgState.to); }
+/* ---- registered date-range commit ----
+   Same hazard as the home working list (see commitDateFilters):
+   a native date input fires `input` + `change` on every keystroke
+   that yields a parseable date, so typing the To year reports
+   0002, 0020, 0202 before 2026. The old rgOnDateChange reacted to
+   each one at once: with From already 2026-12-01, the
+   intermediate To 0002-12-09 looked inverted, so it swapped and
+   WROTE 0002-12-09 back into From and 2026-12-01 back into the To
+   field the user was still typing in — resetting Chrome's
+   in-progress edit, so the remaining digits produced a year of
+   0006 and an empty month/day ("mm/dd/0026") and the label read
+   "registered from Dec 9, 0002". A popup day-pick suffered the
+   same swap: the picked date was written into the OTHER field.
+   The fix is the same: typing only schedules a commit after a
+   quiet period; the commit reads both fields once, swaps in
+   state, and never writes back into the field that still has
+   focus (that write waits for blur). */
+var rgDateCommitTimer = null;
+function rgSyncDateInputs(){
+  var rgFrom = $("rg-from"), rgTo = $("rg-to");
+  if (rgFrom && document.activeElement !== rgFrom && rgFrom.value !== rgState.from) rgFrom.value = rgState.from;
+  if (rgTo && document.activeElement !== rgTo && rgTo.value !== rgState.to) rgTo.value = rgState.to;
+}
+function rgDateInputsSettled(){
+  var rgFrom = $("rg-from"), rgTo = $("rg-to");
+  var from = rgFrom ? rgFrom.value : "", to = rgTo ? rgTo.value : "";
+  if (from && to && from > to) { var tmp = from; from = to; to = tmp; }
+  return from === rgState.from && to === rgState.to;
+}
+function rgCommitDateFilters(){
+  clearTimeout(rgDateCommitTimer); rgDateCommitTimer = null;
+  var rgFrom = $("rg-from"), rgTo = $("rg-to");
+  var from = rgFrom ? rgFrom.value : "", to = rgTo ? rgTo.value : "";
+  if (from && to && from > to) { var tmp = from; from = to; to = tmp; }
+  rgState.from = from; rgState.to = to;
+  rgSyncDateInputs();
+  rgState.page = 0;
+  regRangePendingNext = false;
+  if (rgHasDateRange()) loadRegDateIndex();
+  renderRegistered();
+}
+function rgScheduleDateCommit(){
+  clearTimeout(rgDateCommitTimer);
+  rgDateCommitTimer = setTimeout(rgCommitDateFilters, 300);
+}
 /* Per-day counts map for the current source: null while its index
    file has not loaded (or has failed — the caller then falls back
    to filtering the loaded rows). A loaded file with no entry for
@@ -2899,6 +2974,15 @@ function renderRegistered(){
     if (rgState.contact === "all") exactTotal = entry.total;
     else if (rgState.contact === "none") exactTotal = entry.total - regWithPhone(key);
   }
+  /* Plain category browse (all states): the paging total is the
+     category total from the index, so the pager — and the jump
+     controls — use the category's real page count, not the rows
+     loaded so far. Category+state keeps the exact count from
+     cat-state-counts.json above; No-phone-yet stays loaded-so-far
+     (sparse filter, no direct jump). */
+  if (exactTotal === null && rgIsCat() && !inCatState && entry && !rgState.q && !rangeActive && rgState.contact === "all") {
+    exactTotal = entry.total;
+  }
   /* Date range, directly jumpable: the paging total is the in-range
      count from the per-day index — never the full source total. */
   if (exactTotal === null && rangeDirect) exactTotal = range.count;
@@ -3053,10 +3137,10 @@ function renderRegistered(){
   if (rangePrefix) { regRangeListLen = list.length; regRangeComplete = rangePrefix.complete; }
   else { regRangeListLen = 0; regRangeComplete = true; }
   /* Jump controls (First / Last / ±10 / Go to page): only where a
-     page jump can land on real rows — the direct-jump state view
-     and the complete Has-phone set. Everywhere else they stay
-     disabled, because the filtered rows are sparse across chunks
-     and only sequential loading can reach them. */
+     page jump can land on real rows — the direct-jump state and
+     category views and the complete Has-phone set. Everywhere else
+     they stay disabled, because the filtered rows are sparse across
+     chunks and only sequential loading can reach them. */
   var jumpable = regJumpable() && (rgState.contact !== "phone" || !!regPhoneRows);
   ["rg-first", "rg-m10", "rg-p10", "rg-last", "rg-go"].forEach(function (id){
     var b = $(id);
@@ -3067,7 +3151,7 @@ function renderRegistered(){
     go.disabled = !jumpable;
     go.max = pages;
     if (document.activeElement !== go) go.value = rgState.page + 1;
-    go.title = jumpable ? ("Go to page (1–" + fmtNum(pages) + ")") : "Page jump works in the All and Has phone views";
+    go.title = jumpable ? ("Go to page (1–" + fmtNum(pages) + ")") : "Page jump works in the All, category (all states) and Has phone views";
   }
   var jf = $("rg-first"); if (jf) jf.disabled = !jumpable || rgState.page === 0;
   var jm = $("rg-m10"); if (jm) jm.disabled = !jumpable || rgState.page === 0;
@@ -3647,7 +3731,7 @@ function loadMeta(){
   renderNewHome();
   $("live-text").textContent = "Live list";
   $("live-pill").classList.remove("off");
-  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-10 06:21 UTC · Newest first · Every website shown as verified.";
+  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-10 06:32 UTC · Newest first · Every website shown as verified.";
   $("loading").style.display = "none";
   loadMeta();
   /* Single search lives in the filter bar; it filters the list live
@@ -3676,20 +3760,26 @@ function loadMeta(){
       if (max) el.max = max;
     });
   }
-  function onDateChange(){
-    var from = dFrom ? dFrom.value : "", to = dTo ? dTo.value : "";
-    if (from && to && from > to) {
-      var tmp = from; from = to; to = tmp;
-      if (dFrom) dFrom.value = from;
-      if (dTo) dTo.value = to;
-    }
-    state.from = from; state.to = to;
-    applyFilter();
+  /* Typing only schedules the commit (see commitDateFilters):
+     never react to a keystroke's intermediate year. Blur flushes
+     a pending commit and syncs the settled values into the fields. */
+  function onDateBlur(){
+    if (!dateInputsSettled()) commitDateFilters();
+    else syncDateInputs();
   }
-  if (dFrom) dFrom.addEventListener("change", onDateChange);
-  if (dTo) dTo.addEventListener("change", onDateChange);
+  if (dFrom) {
+    dFrom.addEventListener("input", scheduleDateCommit);
+    dFrom.addEventListener("change", scheduleDateCommit);
+    dFrom.addEventListener("blur", onDateBlur);
+  }
+  if (dTo) {
+    dTo.addEventListener("input", scheduleDateCommit);
+    dTo.addEventListener("change", scheduleDateCommit);
+    dTo.addEventListener("blur", onDateBlur);
+  }
   var dClear = $("date-clear");
   if (dClear) dClear.addEventListener("click", function (){
+    clearTimeout(dateCommitTimer); dateCommitTimer = null;
     state.from = ""; state.to = "";
     if (dFrom) dFrom.value = "";
     if (dTo) dTo.value = "";
@@ -3947,23 +4037,26 @@ function loadMeta(){
      inverted pair is swapped, not rejected, so From is always
      <= To. */
   var rgFrom = $("rg-from"), rgTo = $("rg-to");
-  function rgOnDateChange(){
-    var from = rgFrom ? rgFrom.value : "", to = rgTo ? rgTo.value : "";
-    if (from && to && from > to) {
-      var tmp = from; from = to; to = tmp;
-      if (rgFrom) rgFrom.value = from;
-      if (rgTo) rgTo.value = to;
-    }
-    rgState.from = from; rgState.to = to;
-    rgState.page = 0;
-    regRangePendingNext = false;
-    if (rgHasDateRange()) loadRegDateIndex();
-    renderRegistered();
+  /* Typing only schedules the commit (see rgCommitDateFilters):
+     never react to a keystroke's intermediate year. Blur flushes
+     a pending commit and syncs the settled values into the fields. */
+  function rgOnDateBlur(){
+    if (!rgDateInputsSettled()) rgCommitDateFilters();
+    else rgSyncDateInputs();
   }
-  if (rgFrom) rgFrom.addEventListener("change", rgOnDateChange);
-  if (rgTo) rgTo.addEventListener("change", rgOnDateChange);
+  if (rgFrom) {
+    rgFrom.addEventListener("input", rgScheduleDateCommit);
+    rgFrom.addEventListener("change", rgScheduleDateCommit);
+    rgFrom.addEventListener("blur", rgOnDateBlur);
+  }
+  if (rgTo) {
+    rgTo.addEventListener("input", rgScheduleDateCommit);
+    rgTo.addEventListener("change", rgScheduleDateCommit);
+    rgTo.addEventListener("blur", rgOnDateBlur);
+  }
   var rgClearDates = $("rg-clear-dates");
   if (rgClearDates) rgClearDates.addEventListener("click", function (){
+    clearTimeout(rgDateCommitTimer); rgDateCommitTimer = null;
     rgState.from = ""; rgState.to = "";
     if (rgFrom) rgFrom.value = "";
     if (rgTo) rgTo.value = "";
