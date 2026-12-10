@@ -1412,7 +1412,7 @@ function fmtRange(from, to){
   return "";
 }
 function telHref(p){ return "tel:" + String(p).replace(/[^0-9+]/g, ""); }
-function loc(r){ var s = [r.c, r.s].filter(Boolean).join(" / "); return s || "—"; }
+function loc(r){ var st = (r.cs && r.cs !== r.s) ? r.cs : r.s; var s = [r.c, st].filter(Boolean).join(" / "); return s || "—"; }
 function norm(s){
   return (s || "").toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -1437,6 +1437,53 @@ function rowHasCity(r, cityKey){
   return t.indexOf(" " + cityKey + " ") !== -1;
 }
 function stateName(code){ return STATE_NAMES[code] || code; }
+function plural(n, one, many){ return fmtNum(n) + " " + (Number(n) === 1 ? one : many); }
+function cityDisplayName(key){
+  for (var i = 0; i < CITIES.length; i++) if (cityKeyOf(CITIES[i].n) === key) return CITIES[i].n;
+  return key;
+}
+/* Known-state coverage of the working set (D21). The manifest,
+   when it carries working_with_state / working_without_state, is
+   authoritative — recomputed from it at runtime, never hardcoded.
+   Falls back to counting DATA (the embedded working set). */
+function workingStateCoverage(){
+  if (manifest && typeof manifest.working_with_state === "number" && typeof manifest.working_without_state === "number") {
+    var total = manifest.working_total_rows || manifest.total_rows || (manifest.working_with_state + manifest.working_without_state);
+    return { total: total, withState: manifest.working_with_state, noState: manifest.working_without_state };
+  }
+  var t = DATA.length, w = 0;
+  for (var i = 0; i < DATA.length; i++) if (DATA[i].s) w++;
+  return { total: t, withState: w, noState: t - w };
+}
+/* Is the embedded DATA the complete working set? Only then is a
+   DATA preview of a category an exact backing set for the coverage
+   note (otherwise the note waits for the full category file). */
+function workingSetComplete(){
+  if (!manifest) return true;
+  var total = manifest.working_total_rows || manifest.total_rows;
+  if (!total) return true;
+  return DATA.length >= total;
+}
+/* Is viewRows() the full backing set for the current category (not
+   a DATA preview)? */
+function viewRowsComplete(){
+  if (!state.category) return true;
+  var key = masterKey(state.category);
+  if (catCache[key]) return true;
+  var slug = catSlugByName[state.category];
+  if (slug && catCache[slug]) return true;
+  return workingSetComplete();
+}
+/* State coverage inside the current view's backing rows: how many
+   list the active state, how many list any state, how many none. */
+function viewStateCoverage(){
+  var rows = viewRows();
+  var total = rows.length, withState = 0, inState = 0;
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].s) { withState++; if (rows[i].s === state.st) inState++; }
+  }
+  return { total: total, withState: withState, noState: total - withState, inState: inState };
+}
 function stateCounts(){
   var counts = {};
   for (var i = 0; i < DATA.length; i++) {
@@ -1625,13 +1672,16 @@ function animateStat(el, value){
 function setStat(id, value){ var el = $(id); if (el) animateStat(el, value); }
 function renderStats(){
   if (manifest) {
-    setStat("st-total", manifest.total_rows);
-    setStat("st-live", manifest.total_rows);
+    /* D20: the stats follow the list actually rendered — DATA
+       when it is on file — never a cached manifest total. */
+    var workingTotal = (typeof DATA !== "undefined" && DATA.length) ? DATA.length : manifest.total_rows;
+    setStat("st-total", workingTotal);
+    setStat("st-live", workingTotal);
     setStat("st-phone", manifest.total_with_phone || 0);
     setStat("st-cat", manifest.total_master_categories || manifest.total_categories || 0);
     setStat("st-reg", manifest.registered_total || 0);
     setStat("st-new", manifest.new_today_rows || 0);
-    setStat("qs-working", manifest.total_rows);
+    setStat("qs-working", workingTotal);
     setStat("qs-registered", manifest.registered_total || 0);
     setStat("qs-fresh", manifest.new_today_rows || 0);
     return;
@@ -2098,7 +2148,7 @@ function renderEncyclopedia(){
   az.innerHTML = DIR_LETTERS.map(function (L){
     var n = (dirIndex.letters && dirIndex.letters[L]) || 0;
     var label = L === "0" ? "# (0–9, symbols)" : L.toUpperCase();
-    return '<a class="catcard" href="#/directory?letter=' + L + '"><b>' + esc(label) + '</b><span>' + fmtNum(n) + ' businesses</span></a>';
+    return '<a class="catcard" href="#/directory?letter=' + L + '"><b>' + esc(label) + '</b><span>' + plural(n, "website", "websites") + '</span></a>';
   }).join("");
 }
 
@@ -3105,7 +3155,7 @@ function renderCats(){
   var g = $("catgrid");
   var h = '<button class="catcard all' + (state.category === "" ? " active" : "") + '" type="button" data-cat=""><b>All categories</b><span>Everything in the sheet</span></button>';
   h += groups.map(function (x){
-    return '<button class="catcard' + (state.category === x.name ? " active" : "") + '" type="button" data-cat="' + esc(x.name) + '"><b>' + esc(x.name) + '</b><span>' + fmtNum(x.count || 0) + ' websites</span></button>';
+    return '<button class="catcard' + (state.category === x.name ? " active" : "") + '" type="button" data-cat="' + esc(x.name) + '"><b>' + esc(x.name) + '</b><span>' + plural(x.count || 0, "website", "websites") + '</span></button>';
   }).join("");
   g.innerHTML = h;
   g.querySelectorAll(".catcard").forEach(function (el){
@@ -3121,7 +3171,7 @@ function renderHomeTopCats(){
   if (!g) return;
   var groups = categoryList().slice().sort(function (a, b){ return (b.count || 0) - (a.count || 0); }).slice(0, 8);
   g.innerHTML = groups.map(function (x){
-    return '<button class="catcard" type="button" data-cat="' + esc(x.name) + '"><b>' + esc(x.name) + '</b><span>' + fmtNum(x.count || 0) + ' websites</span></button>';
+    return '<button class="catcard" type="button" data-cat="' + esc(x.name) + '"><b>' + esc(x.name) + '</b><span>' + plural(x.count || 0, "website", "websites") + '</span></button>';
   }).join("");
   g.querySelectorAll(".catcard").forEach(function (el){
     el.addEventListener("click", function(){
@@ -3138,7 +3188,7 @@ function renderHomeStates(){
     return { code: code, count: stateCountsCache[code] };
   }).sort(function (a, b){ return b.count - a.count; }).slice(0, 8);
   g.innerHTML = entries.map(function (e){
-    return '<button class="catcard" type="button" data-st="' + esc(e.code) + '"><b>' + esc(e.code) + ' — ' + esc(stateName(e.code)) + '</b><span>' + fmtNum(e.count) + ' websites</span></button>';
+    return '<button class="catcard" type="button" data-st="' + esc(e.code) + '"><b>' + esc(e.code) + ' — ' + esc(stateName(e.code)) + '</b><span>' + plural(e.count, "website", "websites") + ' with known state</span></button>';
   }).join("");
   g.querySelectorAll(".catcard").forEach(function (el){
     el.addEventListener("click", function(){
@@ -3174,7 +3224,7 @@ function renderAllCats(){
     return;
   }
   g.innerHTML = groups.map(function (x){
-    return '<button class="catcard' + (state.category === x.name ? " active" : "") + '" type="button" data-cat="' + esc(x.name) + '"><b>' + esc(x.name) + '</b><span>' + fmtNum(x.count || 0) + ' websites</span></button>';
+    return '<button class="catcard' + (state.category === x.name ? " active" : "") + '" type="button" data-cat="' + esc(x.name) + '"><b>' + esc(x.name) + '</b><span>' + plural(x.count || 0, "website", "websites") + '</span></button>';
   }).join("");
 }
 function updateAllCatsBtn(){
@@ -3223,7 +3273,7 @@ function renderStateGrid(){
   var q = qf ? (qf.value || "").trim().toLowerCase() : "";
   if (q) entries = entries.filter(function (e){ return (e.code + " " + stateName(e.code)).toLowerCase().indexOf(q) !== -1; });
   el.innerHTML = entries.map(function (e){
-    return '<button class="catcard' + (state.st === e.code ? " active" : "") + '" type="button" data-st="' + esc(e.code) + '"><b>' + esc(e.code) + ' — ' + esc(stateName(e.code)) + '</b><span>' + fmtNum(e.count) + ' websites</span></button>';
+    return '<button class="catcard' + (state.st === e.code ? " active" : "") + '" type="button" data-st="' + esc(e.code) + '"><b>' + esc(e.code) + ' — ' + esc(stateName(e.code)) + '</b><span>' + plural(e.count, "website", "websites") + ' with known state</span></button>';
   }).join("");
   renderHomeStates();
 }
@@ -3429,7 +3479,7 @@ function loadMeta(){
   renderNewHome();
   $("live-text").textContent = "Live list";
   $("live-pill").classList.remove("off");
-  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-10 05:55 UTC · Newest first · Every website shown as verified.";
+  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-10 06:03 UTC · Newest first · Every website shown as verified.";
   $("loading").style.display = "none";
   loadMeta();
   /* Single search lives in the filter bar; it filters the list live
