@@ -61,7 +61,7 @@ button{font-family:var(--font)}
 .live-pill.off .live-dot{background:#f5b301;animation:none}
 .topnav{background:var(--navy2);border-top:1px solid rgba(255,255,255,.14)}
 .topnav .wrap{display:flex;gap:2px;flex-wrap:wrap;padding-top:0;padding-bottom:0}
-.topnav a{color:#d5def2;text-decoration:none;font-size:14px;font-weight:600;padding:9px 12px;border-radius:8px;display:inline-block;transition:background .15s ease,color .15s ease}
+.topnav a{color:#d5def2;text-decoration:none;font-size:14px;font-weight:600;padding:9px 12px;border-radius:8px;display:inline-flex;align-items:center;min-height:44px;transition:background .15s ease,color .15s ease}
 .topnav a:hover{background:rgba(255,255,255,.12);color:#fff}
 .topnav a.active{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 -3px 0 var(--purple)}
 .btn{appearance:none;border:1px solid var(--line-strong);background:#fff;color:var(--ink);border-radius:var(--radius-sm);padding:0 16px;height:var(--ctl-h);font-size:15px;font-weight:600;cursor:pointer;line-height:1.2;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s ease,border-color .15s ease,transform .1s ease,box-shadow .15s ease}
@@ -197,7 +197,7 @@ input[type=date]:disabled{background:#f1f4f9;color:var(--muted)}
 .daterange label{font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
 .daterange input[type=date]{flex:0 1 148px;min-width:0}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{appearance:none;border:1px solid var(--line-strong);background:#fff;border-radius:999px;padding:8px 15px;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink);transition:background .15s ease,border-color .15s ease,transform .1s ease}
+.chip{appearance:none;border:1px solid var(--line-strong);background:#fff;border-radius:999px;padding:8px 15px;min-height:44px;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink);transition:background .15s ease,border-color .15s ease,transform .1s ease}
 .chip:hover{border-color:var(--purple)}
 .chip:active{transform:scale(.97)}
 .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -232,12 +232,12 @@ input[type=date]:disabled{background:#f1f4f9;color:var(--muted)}
 .lead-domain a{font-size:15px;text-decoration:none}
 .lead-domain a:hover{text-decoration:underline}
 .lead-foot{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;gap:8px}
-.call{display:inline-flex;justify-content:center;align-items:center;gap:8px;background:var(--green);color:#fff;text-decoration:none;font-weight:700;font-size:15px;border-radius:10px;padding:11px 14px;text-align:center;transition:background .15s ease,transform .1s ease}
+.call{display:inline-flex;justify-content:center;align-items:center;gap:8px;background:var(--green);color:#fff;text-decoration:none;font-weight:700;font-size:15px;border-radius:10px;padding:12px 14px;min-height:44px;text-align:center;transition:background .15s ease,transform .1s ease}
 .call:hover{background:#08682f}
 .call:active{transform:scale(.98)}
 .nophone{display:inline-flex;justify-content:center;background:#eef1f6;color:var(--muted);border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;text-align:center}
 .launched{color:var(--muted);font-size:13px}
-.details-btn{appearance:none;background:none;border:0;color:var(--blue);font-size:14px;font-weight:600;cursor:pointer;padding:4px 0;text-align:left}
+.details-btn{appearance:none;background:none;border:0;color:var(--blue);font-size:14px;font-weight:600;cursor:pointer;padding:10px 0;min-height:44px;text-align:left}
 .details-btn:hover{text-decoration:underline}
 .lead .detail{display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:12px;font-size:14px;animation:viewIn .2s ease-out both}
 .lead.open .detail{display:block}
@@ -306,7 +306,7 @@ footer .note{color:#8fa1c2}
 .site-footer .logo-box{display:inline-flex;width:max-content;max-width:100%}
 .site-footer p{margin:0 0 8px}
 .site-footer .foot-h{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8fa1c2;margin:0 0 12px}
-.site-footer .foot-nav a{display:block;color:#cdd8ee;text-decoration:none;padding:4px 0;font-size:14.5px}
+.site-footer .foot-nav a{display:block;color:#cdd8ee;text-decoration:none;padding:12px 0;min-height:44px;font-size:14.5px}
 .site-footer .foot-nav a:hover{color:#fff;text-decoration:underline}
 .site-footer .foot-contact a{color:#b7a5f5}
 .site-footer .foot-copy{border-top:1px solid rgba(255,255,255,.14);margin-top:32px;padding-top:16px;color:#8fa1c2;font-size:13px}
@@ -1522,6 +1522,41 @@ function goRoute(name){
   location.hash = "#/" + name;
 }
 window.addEventListener("hashchange", function (){ showView(routeFromHash()); });
+/* ---- filter persistence (back-to-list) ----
+   A business detail page is a full page load, so the SPA's
+   in-memory filter state would be lost on the way back. The
+   filter objects are saved to sessionStorage on every render and
+   restored at boot, so Back from a detail page returns to the
+   same filtered list. sessionStorage is per-tab and dies with
+   the tab; a saved value is only ever applied to a key that
+   already exists on the live object, with the same type, so a
+   stale or foreign payload can never invent a filter. */
+var FILTER_STORE_KEY = "rl-filters-v1";
+function saveFilters(){
+  try {
+    sessionStorage.setItem(FILTER_STORE_KEY, JSON.stringify({
+      state: state, nwState: nwState, nwFreshState: nwFreshState,
+      dirState: dirState, rgState: rgState
+    }));
+  } catch (e) { /* no storage (private mode): filters just don't persist */ }
+}
+function restoreFilters(){
+  var raw = null;
+  try { raw = sessionStorage.getItem(FILTER_STORE_KEY); } catch (e) { return; }
+  if (!raw) return;
+  var saved = null;
+  try { saved = JSON.parse(raw); } catch (e) { return; }
+  if (!saved || typeof saved !== "object") return;
+  [["state", state], ["nwState", nwState], ["nwFreshState", nwFreshState],
+   ["dirState", dirState], ["rgState", rgState]].forEach(function (pair){
+    var src = saved[pair[0]], dst = pair[1];
+    if (!src || typeof src !== "object") return;
+    Object.keys(dst).forEach(function (k){
+      var v = src[k];
+      if (v !== undefined && v !== null && typeof v === typeof dst[k]) dst[k] = v;
+    });
+  });
+}
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function fmtNum(n){ return Number(n || 0).toLocaleString("en-US"); }
 function fmtDate(iso){
@@ -1782,8 +1817,11 @@ function cardHtml(r, num){
   var phone = r.p
     ? '<a class="call" href="' + esc(telHref(r.p)) + '">Call ' + esc(r.p) + '</a>'
     : '<span class="nophone">No phone listed</span>';
-  /* Inline detail: expanded on tap without leaving the list. */
+  /* Inline detail: expanded on tap without leaving the list.
+     Category is shown exactly as stored (r.t), on the card face
+     and as a labelled row here — never omitted. */
   var det = '<div class="detail">'
+    + '<div class="drow"><b>Category</b><span>' + esc(r.t || "—") + '</span></div>'
     + '<div class="drow"><b>Added</b><span>' + esc(fmtDate(r.f)) + '</span></div>'
     + '<div class="drow"><b>Website</b><a href="' + esc(r.u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.u) + '</a></div>'
     + (r.p ? '<div class="drow"><b>Phone</b><a href="' + esc(telHref(r.p)) + '">' + esc(r.p) + '</a></div>' : "")
@@ -1792,7 +1830,7 @@ function cardHtml(r, num){
     + '</div>';
   return '<article class="lead' + ((r.verified !== 1 || r.v === "No") ? " fresh" : "") + '">'
     + '<div class="lead-top"><span class="lead-num">#' + fmtNum(num) + '</span><h4>' + esc(r.n || r.d) + '</h4>' + badge(r) + activityBadge(r) + '</div>'
-    + '<div class="lead-type"><span class="typechip">' + esc(r.t) + '</span><span class="loc">' + esc(loc(r)) + '</span></div>'
+    + '<div class="lead-type"><span class="typechip">' + esc(r.t || "—") + '</span><span class="loc">' + esc(loc(r)) + '</span></div>'
     + '<div class="lead-domain"><a href="' + esc(r.u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.d) + '</a></div>'
     + '<div class="lead-foot">' + phone + '<span class="launched">Launched ' + esc(fmtDate(r.l)) + '</span>'
     + '<button class="details-btn" type="button">Details ▾</button></div>'
@@ -1946,6 +1984,7 @@ function render(){
   fillCatSelect();
   fillStateSelect();
   updateFilterActive();
+  saveFilters();
 }
 /* Toggle active states on filter controls without rebuilding grids. */
 function updateFilterActive(){
@@ -2132,6 +2171,7 @@ function renderNewWebsites(){
   var nwCc = $("nw-country");
   if (nwCc) nwCc.querySelectorAll(".chip").forEach(function (c){ c.classList.toggle("on", c.getAttribute("data-country") === nwState.country); });
   renderNewFresh();
+  saveFilters();
 }
 function renderNewFresh(){
   var info = $("nw-fresh-info"), g = $("nw-fresh-grid");
@@ -2239,6 +2279,7 @@ function dirCardHtml(r, num){
     : '<span class="nophone">No phone listed</span>';
   var web = "https://" + r.d;
   var det = '<div class="detail">'
+    + '<div class="drow"><b>Category</b><span>' + esc(r.t || "—") + '</span></div>'
     + '<div class="drow"><b>Website</b><a href="' + esc(web) + '" target="_blank" rel="noopener noreferrer">' + esc(r.d) + '</a></div>'
     + (r.p ? '<div class="drow"><b>Phone</b><a href="' + esc(telHref(r.p)) + '">' + esc(r.p) + '</a></div>' : "")
     + '<div class="drow"><b>Launched</b><span>' + esc(fmtDate(r.l)) + '</span></div>'
@@ -2477,6 +2518,7 @@ function renderDirectory(){
   if (dirSort) dirSort.value = dirState.sort;
   var dirCc = $("dir-country");
   if (dirCc) dirCc.querySelectorAll(".chip").forEach(function (c){ c.classList.toggle("on", c.getAttribute("data-country") === dirState.country); });
+  saveFilters();
 }
 function enterDirectory(){
   loadDirectoryIndex();
@@ -4202,6 +4244,7 @@ function renderRegistered(){
     var modeEl2 = $("rg-mode");
     if (modeEl2) modeEl2.textContent += " No phone numbers yet in " + phoneScope + " — the phone finder is filling them in.";
   }
+  saveFilters();
 }
 function loadRegisteredIndex(){
   if (regIndex || regIndexLoading) return;
@@ -4852,6 +4895,11 @@ function loadMeta(){
 }
 
 (function init(){
+  /* Filters saved in this tab (see saveFilters) come back first,
+     so Back from a business detail page returns to the same
+     filtered list. A hash deep link (?letter=, #/categories)
+     still wins for the view itself. */
+  restoreFilters();
   /* SPA: show the view from the URL hash (deep links + back/forward),
      defaulting to Home. Legacy #categories / #states anchors map
      to the same views. */
@@ -4876,7 +4924,7 @@ function loadMeta(){
   renderNewHome();
   $("live-text").textContent = "Live list";
   $("live-pill").classList.remove("off");
-  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-11 07:32 UTC · Newest first · Every website shown as verified.";
+  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-11 07:42 UTC · Newest first · Every website shown as verified.";
   $("loading").style.display = "none";
   loadMeta();
   /* Single search lives in the filter bar; it filters the list live
