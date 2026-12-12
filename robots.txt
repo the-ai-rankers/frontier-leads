@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /data/registered/
+Disallow: /business.html
+
+Sitemap: https://theairankers.ai/sitemap.xml
