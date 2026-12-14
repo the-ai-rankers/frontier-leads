@@ -429,6 +429,7 @@ body{background:linear-gradient(180deg,#eef1f9 0,#f6f8fc 340px,#f3f5fa 100%)}
     <div class="wrap">
       <a href="#/home" data-route="home">Home</a>
       <a href="#/new-websites" data-route="new-websites">New Websites</a>
+      <a href="#/registered" data-route="registered">Registered Businesses</a>
       <a href="#/categories" data-route="categories">Categories</a>
       <a href="#/states" data-route="states" id="nav-states">States</a>
       <a href="#/directory" data-route="directory">Directory</a>
@@ -454,6 +455,7 @@ body{background:linear-gradient(180deg,#eef1f9 0,#f6f8fc 340px,#f3f5fa 100%)}
           <div class="stat"><b id="st-phone">—</b><span>With phone number</span></div>
           <div class="stat"><b id="st-cat">—</b><span>Categories</span></div>
           <div class="stat"><b id="st-new">—</b><span>Fresh today</span></div>
+          <div class="stat"><b id="st-reg">—</b><span>Registered businesses</span></div>
         </div>
       </div>
     </section>
@@ -463,6 +465,7 @@ body{background:linear-gradient(180deg,#eef1f9 0,#f6f8fc 340px,#f3f5fa 100%)}
         <a class="qstat" href="#/home"><b id="qs-working">—</b><span>Working websites</span><i>Browse the newest →</i></a>
         <a class="qstat" href="#/categories"><b>341</b><span>Business categories</span><i>Browse by trade →</i></a>
         <a class="qstat" href="#/new-websites"><b id="qs-fresh">—</b><span>Fresh today</span><i>See what&rsquo;s new →</i></a>
+        <a class="qstat" href="#/registered"><b id="qs-registered">—</b><span>Registered businesses</span><i>Browse registrations →</i></a>
       </div>
     </section>
 
@@ -592,6 +595,63 @@ body{background:linear-gradient(180deg,#eef1f9 0,#f6f8fc 340px,#f3f5fa 100%)}
       </div>
     </section>
   </div>
+
+  <!-- ============ REGISTERED BUSINESSES VIEW ============ -->
+  <div class="view" id="view-registered" data-view="registered">
+    <section class="wrap view-page" id="registered-businesses">
+      <div class="view-head">
+        <p class="eyebrow">New businesses</p>
+        <h2>Registered Businesses</h2>
+        <p class="hint">Newly registered US and Canada businesses — most don't have a website or phone number yet. Browse by state or by category, and use the filter to show only the ones with a phone number.</p>
+      </div>
+      <hr class="divider">
+      <div class="list-box">
+        <div class="sec-head list-head">
+          <div>
+            <h3>Registered businesses</h3>
+            <p class="hint" id="rg-count">Loading…</p>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="row">
+            <div class="search"><span aria-hidden="true">⌕</span><input type="search" id="rg-q" placeholder="Search business name…" autocomplete="off"></div>
+            <select id="rg-st" aria-label="State"><option value="TX">Texas (TX)</option></select>
+            <select id="rg-cat" aria-label="Category"><option value="">All categories</option></select>
+            <select id="rg-sort" aria-label="Sort order"><option value="new">New to Old</option><option value="old">Old to New</option></select>
+          </div>
+          <div class="row">
+            <div class="chips" id="rg-contact">
+              <button class="chip on" type="button" data-contact="all">All</button>
+              <button class="chip" type="button" data-contact="phone">Has phone</button>
+              <button class="chip" type="button" data-contact="none">No phone yet</button>
+            </div>
+          </div>
+          <div class="row daterange">
+            <span class="lbl">Registered:</span>
+            <label for="rg-from">From</label>
+            <input type="date" id="rg-from" aria-label="Registered from date">
+            <label for="rg-to">To</label>
+            <input type="date" id="rg-to" aria-label="Registered to date">
+            <button class="chip" id="rg-clear-dates" type="button" hidden>Clear dates ✕</button>
+          </div>
+          <div class="row">
+            <p class="hint" id="rg-mode"></p>
+          </div>
+        </div>
+        <div class="meta"><span id="rg-info">Loading…</span></div>
+        <div>
+          <div class="grid" id="rg-grid"></div>
+        </div>
+        <div class="pager">
+          <button class="btn" id="rg-prev" type="button">← Previous</button>
+          <span class="info" id="rg-pageinfo"></span>
+          <button class="btn" id="rg-next" type="button">Next →</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ CATEGORIES VIEW ============ -->
 
   <!-- ============ CATEGORIES VIEW ============ -->
   <div class="view" id="view-categories" data-view="categories">
@@ -872,6 +932,7 @@ body{background:linear-gradient(180deg,#eef1f9 0,#f6f8fc 340px,#f3f5fa 100%)}
         <p class="foot-h">Browse</p>
         <a href="#/home">Home</a>
         <a href="#/new-websites">New Websites</a>
+        <a href="#/registered">Registered Businesses</a>
         <a href="#/categories">Categories</a>
         <a href="#/states">States</a>
         <a href="#/directory">Directory</a>
@@ -927,6 +988,9 @@ var DATA = [{"d":"healthyliving.clinic","u":"https://healthyliving.clinic","t":"
    is continuous across pages and matches "Showing X–Y of Z". */
 var SHEET_TOTAL = 14412;
 var PAGE_SIZE = 100;
+/* Rows per registered chunk file — must match REGISTERED_CAP in
+   build_static_dashboard.py. */
+var REGISTERED_CHUNK = 2000;
 var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 var state = { page: 0, category: "", country: "", launch: "", q: "", st: "", city: "", phoneOnly: false, from: "", to: "", sort: "best" };
@@ -1364,6 +1428,13 @@ function countryOfState(code){
   if (isCACode(code)) return "CA";
   return "US";
 }
+/* Country of a registered row: registered rows carry the state in
+   r.s — a Canadian province/territory code, or CA-FED for the
+   Canada-federal file. Never read r.c as the country: on
+   registered rows r.c is the CITY. */
+function regCountryOfRow(r){
+  return countryOfState(r && r.s);
+}
 /* Country of a working-website row: r.c is "United States",
    "Canada", or "" (no country on file). */
 function countryOfRow(r){
@@ -1416,6 +1487,7 @@ function sortRowsByDate(rows, getDate, dir){
   });
   return copy;
 }
+function sortRegRows(rows, dir){ return sortRowsByDate(rows, function (r){ return r.r; }, dir); }
 /* Dialable-first quality tier (Dec 12, 2026): 0 = phone + known
    place (state/province or country), 1 = phone only, 2 = place
    only, 3 = neither. No-phone + no-place listings are demoted to
@@ -1461,7 +1533,7 @@ function countrySectionHtml(rows, totals, cardFn, numBase, groupOf){
 function $(id){ return document.getElementById(id); }
 
 /* ---- SPA router ---- */
-var ROUTES = { home: "view-home", "new-websites": "view-new", categories: "view-categories", states: "view-states", directory: "view-directory", encyclopedia: "view-encyclopedia", "how-it-works": "view-how", about: "view-about", contact: "view-contact", privacy: "view-privacy", terms: "view-terms", removal: "view-removal" };
+var ROUTES = { home: "view-home", "new-websites": "view-new", registered: "view-registered", categories: "view-categories", states: "view-states", directory: "view-directory", encyclopedia: "view-encyclopedia", "how-it-works": "view-how", about: "view-about", contact: "view-contact", privacy: "view-privacy", terms: "view-terms", removal: "view-removal" };
 var currentView = "home";
 function routeFromHash(){
   var h = location.hash || "#/home";
@@ -1495,6 +1567,7 @@ function showView(name, opts){
   currentView = name;
   if (!opts || !opts.keepScroll) window.scrollTo(0, 0);
   if (name === "new-websites") { renderNewWebsites(); loadNewToday(); }
+  if (name === "registered") { renderRegistered(); loadRegisteredIndex(); }
   if (name === "categories") { renderCats(); renderAllCats(); renderHomeTopCats(); }
   if (name === "states") { renderStateGrid(); renderHomeStates(); }
   if (name === "directory") { enterDirectory(); }
@@ -1519,7 +1592,7 @@ function saveFilters(){
   try {
     sessionStorage.setItem(FILTER_STORE_KEY, JSON.stringify({
       state: state, nwState: nwState, nwFreshState: nwFreshState,
-      dirState: dirState
+      dirState: dirState, rgState: rgState
     }));
   } catch (e) { /* no storage (private mode): filters just don't persist */ }
 }
@@ -1531,7 +1604,7 @@ function restoreFilters(){
   try { saved = JSON.parse(raw); } catch (e) { return; }
   if (!saved || typeof saved !== "object") return;
   [["state", state], ["nwState", nwState], ["nwFreshState", nwFreshState],
-   ["dirState", dirState]].forEach(function (pair){
+   ["dirState", dirState], ["rgState", rgState]].forEach(function (pair){
     var src = saved[pair[0]], dst = pair[1];
     if (!src || typeof src !== "object") return;
     Object.keys(dst).forEach(function (k){
@@ -2030,6 +2103,8 @@ function renderStats(){
   setStat("st-new", manifest.new_today_rows || 0);
   setStat("qs-working", workingTotal);
   setStat("qs-fresh", manifest.new_today_rows || 0);
+  setStat("st-reg", manifest.registered_total || 0);
+  setStat("qs-registered", manifest.registered_total || 0);
 }
 /* ---- New Websites ----
    Two groups, kept separate from the main list (own state, own
@@ -2573,6 +2648,1883 @@ function renderEncyclopedia(){
   }).join("");
 }
 
+/* ---- Registered Businesses ----
+   Newly registered US/Canada businesses from data/registered/.
+   Separate from the working-websites list: own state, own pager,
+   own count — the hero stats and the working total are never
+   touched here. The index + per-state files lazy-load only when
+   the Registered Businesses view opens (same lazy pattern as
+   loadNewToday). Rows are newest-first in the files.
+   ORDERING: newest first by default (New to Old), with a
+   user-changeable sort control (New to Old / Old to New). The sort
+   applies to the filtered set, within each country's section
+   independently — see sortRegRows() and the direct-jump segment
+   math in renderRegistered(). US and Canada are never interleaved:
+   the All-states list renders as a United States section, then a
+   Canada section (the Canada-federal file), with every card
+   carrying a plain country label. Category files are globally
+   date-sorted in the data (states interleaved), so a category list
+   separates per displayed page, not globally — a global split
+   there would need the category files rebuilt in country-grouped
+   order.
+   CATEGORY BROWSE: the same on-demand chunk pager also serves a
+   per-category source (data/registered/cat/<slug>.json, then
+   <slug>-<n>.json). Category and state COMPOSE: rgState.cat
+   non-empty selects the category source, and rgState.catSt
+   ("" = All states) narrows it to one state, filtered client-side
+   from the category chunks as they load; the exact category+state
+   total comes from data/registered/cat-state-counts.json (and the
+   with-phone companion file for the No-phone-yet total), never from
+   the rows loaded so far. Empty rgState.cat means the state source
+   drives the rows (rgState.st). Category is read from r.k —
+   NEVER r.c, which is the city. */
+var rgState = { page: 0, st: "TX", cat: "", catSt: "", contact: "all", q: "", from: "", to: "", sort: "new" };
+var regIndex = null;
+var regIndexLoading = false;
+var regIndexFailed = false;
+var regCatStateCounts = null;       /* cat-state-counts.json: {slug: {ST: count}} */
+var regCatStateCountsLoaded = false;
+var regCatStatePhoneCounts = null;  /* cat-state-phone-counts.json, same shape */
+var regCatStatePhoneCountsLoaded = false;
+var regCatStateCountsLoading = false;
+var regCatStateCountsFailed = false;
+/* Canada-federal rows carry their province/territory code in r.s
+   — there is no "CA-FED" key in any counts file, so a "CA-FED"
+   scope always sums these codes. */
+var REG_CA_CODES = ["ON", "QC", "BC", "AB", "MB", "SK", "NS", "NB", "NF", "PE", "NT", "NU", "YT"];
+/* cat-state-date-index.json: {slug: {state: {date: count}}} — the
+   exact count for a category+state inside a date range. Lazy-
+   loaded only when a date range is picked. */
+var regCatStateDateIndex = null;
+var regCatStateDateIndexLoaded = false;
+var regCatStateDateIndexLoading = false;
+var regCatStateDateIndexFailed = false;
+var regCache = {};       /* chunk file -> its rows */
+var regLoading = {};     /* chunk file -> true while a fetch is in flight */
+var regFailed = {};      /* chunk file -> true when its fetch failed */
+var regFileByCode = {};  /* state code -> chunk-0 file name */
+var regLoaded = {};      /* state code -> concatenated rows, newest first */
+var regChunksLoaded = {};/* state code -> number of chunks loaded */
+var regChunkLoading = {};/* state code -> true while a chunk fetch is in flight */
+var regPendingNext = false; /* advance one page when the pending chunk lands */
+var regSparseChunks = {}; /* key -> {n:true} chunks fetched by a direct page jump, past the contiguous prefix */
+var regSparseRows = {};   /* key -> rows held only in directly-fetched chunks */
+var regPages = 1;         /* page count from the last full renderRegistered() — drives First/Last/±10/Go to page */
+var regPagesExact = false; /* true when regPages comes from an exact total (index / counts file / date index) rather than the rows loaded so far — read by the Next handler so it never fetches a chunk past the last exact page */
+var regSeekPage = -1;     /* page index a jump control is seeking in a sparse view (category+state, No-phone-yet, search, sparse date range): renderRegistered() loads chunks progressively until that page is in memory, then clears this. -1 = no seek in progress */
+var regSeekChain = 0;     /* chained chunk loads since the last render during a seek (see loadRegisteredChunk): renders are skipped while chaining so a far seek does not re-filter the whole growing prefix once per chunk */
+var regPhoneRows = null; /* flat with-phone rows across all states */
+var regPhoneLoading = false;
+var regPhoneFailed = false;
+/* Date-range index (data/registered/date-index.json): {stateCode:
+   {YYYY-MM-DD: count}} — only days with rows — plus the per-category
+   companion (cat-date-index.json): {slug: {date: count}}. Both are
+   lazy-loaded only when a date range is picked, and only days with
+   rows are present, so a missing day means 0. Rows with a blank
+   registration date are in neither file and fall outside every
+   chosen range. */
+var regDateIndex = null;
+var regDateIndexLoaded = false;
+var regDateIndexLoading = false;
+var regDateIndexFailed = false;
+var regCatDateIndex = null;
+var regCatDateIndexLoaded = false;
+/* Sparse-range paging: the Next-past-the-end flag for a range whose
+   rows are filtered (No phone yet / category+state / search), plus
+   the last rendered range list length / completeness, read by the
+   Next handler. */
+var regRangePendingNext = false;
+var regRangeListLen = 0;
+var regRangeComplete = true;
+
+/* Row source: a state code ("TX"), "ALL" (every state), or a
+   category ("cat:<slug>"). All share the exact same on-demand
+   chunk pager below. */
+function rgKey(){
+  /* "" state = All states: a real source ("ALL") paging every
+     state's chunks in index order — picking All states no longer
+     snaps back (A1). */
+  return rgState.cat ? "cat:" + rgState.cat : (rgState.st || "ALL");
+}
+function rgIsCat(){ return !!rgState.cat; }
+/* State filter inside a category: "" = All states. Only meaningful
+   in category mode; state mode keeps using rgState.st. */
+function rgCatSt(){ return rgIsCat() ? (rgState.catSt || "") : ""; }
+function regCatStateCount(slug, st){
+  if (!regCatStateCountsLoaded || !regCatStateCounts) return null;
+  var m = regCatStateCounts[slug];
+  if (!m) return 0;
+  if (st === "CA-FED") {
+    /* Canada-federal rows carry their province code in r.s, so
+       the Canada scope is the sum over the province codes. */
+    var t = 0;
+    REG_CA_CODES.forEach(function (c){ t += m[c] || 0; });
+    return t;
+  }
+  return m[st] || 0;
+}
+function regCatStatePhoneCount(slug, st){
+  if (!regCatStatePhoneCountsLoaded || !regCatStatePhoneCounts) return null;
+  var m = regCatStatePhoneCounts[slug];
+  if (!m) return 0;
+  if (st === "CA-FED") {
+    var t = 0;
+    REG_CA_CODES.forEach(function (c){ t += m[c] || 0; });
+    return t;
+  }
+  return m[st] || 0;
+}
+/* Exact total for the current category+state (+ contact filter),
+   from cat-state-counts.json — null when the counts file has not
+   loaded (yet) or the view is not a category+state one. A missing
+   entry in a loaded file is an honest 0, never null. */
+function regExactCatStateTotal(){
+  if (!rgIsCat() || !rgState.catSt) return null;
+  var total = regCatStateCount(rgState.cat, rgState.catSt);
+  if (total === null) return null;
+  if (rgState.contact === "phone") return regCatStatePhoneCount(rgState.cat, rgState.catSt);
+  if (rgState.contact === "none") {
+    var ph = regCatStatePhoneCount(rgState.cat, rgState.catSt);
+    return ph === null ? null : total - ph;
+  }
+  return total;
+}
+/* Lazy-load the two counts files once, only when a category+state
+   combination needs them. On failure the view falls back to
+   loaded-so-far counts (never a guessed total). */
+function loadRegCatStateCounts(){
+  if (regCatStateCountsLoaded || regCatStateCountsLoading || regCatStateCountsFailed) return;
+  regCatStateCountsLoading = true;
+  fetch("data/registered/cat-state-counts.json")
+    .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (json){
+      if (json && typeof json === "object") { regCatStateCounts = json; regCatStateCountsLoaded = true; }
+      return fetch("data/registered/cat-state-phone-counts.json");
+    })
+    .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (json){
+      if (json && typeof json === "object") { regCatStatePhoneCounts = json; regCatStatePhoneCountsLoaded = true; }
+      regCatStateCountsLoading = false;
+      renderRegistered();
+    })
+    .catch(function (){
+      regCatStateCountsLoading = false;
+      regCatStateCountsFailed = true;
+      renderRegistered();
+    });
+}
+/* Lazy-load the category x state x date index once, only when a
+   date range is picked. On failure the option counts keep the
+   previous values (never a guessed total). */
+function loadRegCatStateDateIndex(){
+  if (regCatStateDateIndexLoaded || regCatStateDateIndexLoading || regCatStateDateIndexFailed) return;
+  regCatStateDateIndexLoading = true;
+  fetch("data/registered/cat-state-date-index.json")
+    .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (json){
+      if (json && typeof json === "object") { regCatStateDateIndex = json; regCatStateDateIndexLoaded = true; }
+      regCatStateDateIndexLoading = false;
+      renderRegistered();
+    })
+    .catch(function (){
+      regCatStateDateIndexLoading = false;
+      regCatStateDateIndexFailed = true;
+      renderRegistered();
+    });
+}
+/* States in a scope: "" = every state on file, a state code =
+   that state, "CA-FED" = the Canadian provinces/territories. */
+function regScopeStates(map, scope){
+  if (!scope) return Object.keys(map || {});
+  if (scope === "CA-FED") return REG_CA_CODES.slice();
+  return [scope];
+}
+/* Sum a {state: count} map over a scope — null when the map is
+   missing (counts file not loaded). A missing entry in a loaded
+   file is an honest 0, never null. */
+function regSumStateMap(map, scope){
+  if (!map) return null;
+  var states = regScopeStates(map, scope), t = 0;
+  for (var i = 0; i < states.length; i++) t += map[states[i]] || 0;
+  return t;
+}
+/* Exact in-range count for one category over a state scope, from
+   the category x state x date index — null while it loads. */
+function regCatDateCount(slug, scope){
+  if (!regCatStateDateIndexLoaded || !regCatStateDateIndex) return null;
+  var byState = regCatStateDateIndex[slug];
+  if (!byState) return 0;
+  var states = regScopeStates(byState, scope), total = 0;
+  for (var i = 0; i < states.length; i++) {
+    var byDay = byState[states[i]];
+    if (!byDay) continue;
+    Object.keys(byDay).forEach(function (d){
+      if ((!rgState.from || d >= rgState.from) && (!rgState.to || d <= rgState.to)) total += byDay[d];
+    });
+  }
+  return total;
+}
+/* With-phone count for one category over a state scope (and,
+   when a date range is active, inside it), counted from the
+   complete flat with-phone set — null while that file loads.
+   The set is tiny (tens of rows), so this scan is exact. */
+function regPhoneCatCount(slug, scope){
+  if (!regPhoneRows) return null;
+  var states = scope === "CA-FED" ? REG_CA_CODES.slice() : (scope ? [scope] : null);
+  var n = 0;
+  for (var i = 0; i < regPhoneRows.length; i++) {
+    var r = regPhoneRows[i];
+    if (r.k !== slug) continue;
+    if (states && states.indexOf(r.s || "") === -1) continue;
+    if (rgHasDateRange()) {
+      if (!r.r) continue;
+      if (rgState.from && r.r < rgState.from) continue;
+      if (rgState.to && r.r > rgState.to) continue;
+    }
+    n++;
+  }
+  return n;
+}
+/* With-phone count for one state scope (and inside a date range
+   when one is active), from the complete with-phone set — null
+   while that file loads. "ALL" is every state. */
+function regPhoneStateCount(code){
+  if (!regPhoneRows) return null;
+  var n = 0;
+  for (var i = 0; i < regPhoneRows.length; i++) {
+    var r = regPhoneRows[i];
+    if (code === "CA-FED") { if (REG_CA_CODES.indexOf(r.s || "") === -1) continue; }
+    else if (code !== "ALL" && (r.s || "") !== code) continue;
+    if (rgHasDateRange()) {
+      if (!r.r) continue;
+      if (rgState.from && r.r < rgState.from) continue;
+      if (rgState.to && r.r > rgState.to) continue;
+    }
+    n++;
+  }
+  return n;
+}
+/* Exact registered-business count for one category under the
+   filters in force (state scope, contact, date range) — null
+   while a needed index file is still loading. The state scope
+   is the state select in state mode, or the narrowing state
+   (catSt) in category mode. Search text cannot be answered from
+   any index, so option counts do not reflect it (the list
+   header does). */
+function regCatCount(slug){
+  var scope = rgIsCat() ? (rgState.catSt || "") : (rgState.st || "");
+  if (rgHasDateRange()) {
+    var total = regCatDateCount(slug, scope);
+    if (total === null) return null;
+    if (rgState.contact === "phone") return regPhoneCatCount(slug, scope);
+    if (rgState.contact === "none") {
+      var ph = regPhoneCatCount(slug, scope);
+      return ph === null ? null : total - ph;
+    }
+    return total;
+  }
+  if (!regCatStateCountsLoaded) return null;
+  var t = regSumStateMap((regCatStateCounts && regCatStateCounts[slug]) || {}, scope);
+  if (rgState.contact === "phone") {
+    if (!regCatStatePhoneCountsLoaded) return null;
+    return regSumStateMap((regCatStatePhoneCounts && regCatStatePhoneCounts[slug]) || {}, scope);
+  }
+  if (rgState.contact === "none") {
+    if (!regCatStatePhoneCountsLoaded) return null;
+    return t - regSumStateMap((regCatStatePhoneCounts && regCatStatePhoneCounts[slug]) || {}, scope);
+  }
+  return t;
+}
+/* Exact registered-business count for one state option under the
+   filters in force (category, contact, date range) — null while
+   a needed index file is still loading. "ALL" (the All-states
+   option) is the total across every state. */
+function regStateCount(code){
+  var scope = code === "ALL" ? "" : code;
+  if (rgIsCat()) {
+    if (rgHasDateRange()) {
+      var total = regCatDateCount(rgState.cat, scope);
+      if (total === null) return null;
+      if (rgState.contact === "phone") return regPhoneCatCount(rgState.cat, scope);
+      if (rgState.contact === "none") {
+        var ph = regPhoneCatCount(rgState.cat, scope);
+        return ph === null ? null : total - ph;
+      }
+      return total;
+    }
+    if (!regCatStateCountsLoaded) return null;
+    var t = regSumStateMap((regCatStateCounts && regCatStateCounts[rgState.cat]) || {}, scope);
+    if (rgState.contact === "phone") {
+      if (!regCatStatePhoneCountsLoaded) return null;
+      return regSumStateMap((regCatStatePhoneCounts && regCatStatePhoneCounts[rgState.cat]) || {}, scope);
+    }
+    if (rgState.contact === "none") {
+      if (!regCatStatePhoneCountsLoaded) return null;
+      return t - regSumStateMap((regCatStatePhoneCounts && regCatStatePhoneCounts[rgState.cat]) || {}, scope);
+    }
+    return t;
+  }
+  var entry = code === "ALL" ? regAllEntry() : regIndexEntry(code);
+  if (!entry) return 0;
+  if (rgHasDateRange()) {
+    if (!regDateIndexLoaded) return null;
+    var days = code === "ALL" ? rgDateCounts("ALL") : ((regDateIndex && regDateIndex[code]) || {});
+    var w = rgRangeFromCounts(days || {}, rgState.from || "", rgState.to || "");
+    if (rgState.contact === "phone") return regPhoneStateCount(code);
+    if (rgState.contact === "none") {
+      var ph2 = regPhoneStateCount(code);
+      return ph2 === null ? null : w.count - ph2;
+    }
+    return w.count;
+  }
+  if (rgState.contact === "phone") return regPhoneStateCount(code);
+  if (rgState.contact === "none") {
+    var ph3 = regPhoneStateCount(code);
+    return ph3 === null ? null : (entry.total || 0) - ph3;
+  }
+  return entry.total || 0;
+}
+/* Rebuild the registered filter selects with exact counts for
+   the filters in force: every category option carries the
+   registered-business count for the active state scope, contact
+   and date range; every state option carries the count for the
+   active category (or the state total) under the same filters.
+   All 341 categories are listed, including 0-count ones. A
+   count that is still loading falls back to the index total on
+   the first paint only — refreshRegFilterCounts() skips rebuilds
+   while any count is null, so a stale scope never lingers once
+   the files land. */
+function buildRegFilterOptions(){
+  var states = (regIndex && Array.isArray(regIndex.states)) ? regIndex.states : [];
+  var sel = $("rg-st");
+  if (sel && states.length) {
+    var usOpts = "", caOpts = "";
+    states.forEach(function (s){
+      var n = regStateCount(s.code);
+      if (n === null) n = s.total || 0;
+      var o = '<option value="' + esc(s.code) + '">' + esc(s.name || s.code) + " (" + esc(s.code) + ") — " + fmtNum(n) + " registered businesses</option>";
+      if (s.code === "CA-FED") caOpts += o; else usOpts += o;
+    });
+    var allN = regStateCount("ALL");
+    sel.innerHTML = '<option value="">All states' + (allN === null ? "" : " — " + fmtNum(allN) + " registered businesses") + '</option>'
+      + '<optgroup label="United States">' + usOpts + '</optgroup>'
+      + '<optgroup label="Canada">' + caOpts + '</optgroup>';
+    sel.value = rgIsCat() ? (rgState.catSt || "") : rgState.st;
+  }
+  var catSel = $("rg-cat");
+  var cats = (regIndex && Array.isArray(regIndex.categories)) ? regIndex.categories : [];
+  if (catSel && cats.length) {
+    catSel.innerHTML = '<option value="">All categories</option>' + cats.slice().sort(function (a, b){
+      return String(a.name || a.slug || "").localeCompare(String(b.name || b.slug || ""));
+    }).map(function (c){
+      var n = regCatCount(c.slug);
+      if (n === null) n = c.total || 0;
+      return '<option value="' + esc(c.slug) + '">' + esc(c.name || c.slug) + " — " + fmtNum(n) + " registered businesses</option>";
+    }).join("");
+    catSel.value = rgState.cat;
+  }
+}
+/* Are all the counts the current options need answerable yet? */
+function regFilterCountsReady(){
+  var cats = regIndex.categories || [];
+  for (var i = 0; i < cats.length; i++) if (regCatCount(cats[i].slug) === null) return false;
+  var states = regIndex.states || [];
+  for (var j = 0; j < states.length; j++) if (regStateCount(states[j].code) === null) return false;
+  if (regStateCount("ALL") === null) return false;
+  return true;
+}
+var regFilterCountsKey = "";
+/* Refresh the registered filter-option counts whenever the inputs
+   change. Keyed, so the chunk-loading renders that call
+   renderRegistered() constantly are no-ops. Lazy-loads the
+   counts files the options need; each arrival re-renders and
+   changes the signature, so the rebuild follows. */
+function refreshRegFilterCounts(){
+  if (!regIndex) return;
+  if (!regCatStateCountsLoaded && !regCatStateCountsLoading && !regCatStateCountsFailed) loadRegCatStateCounts();
+  if (rgHasDateRange()) {
+    if (!regCatStateDateIndexLoaded && !regCatStateDateIndexLoading && !regCatStateDateIndexFailed) loadRegCatStateDateIndex();
+    if (!regDateIndexLoaded && !regDateIndexLoading && !regDateIndexFailed) loadRegDateIndex();
+  }
+  if (rgState.contact !== "all" && !regPhoneRows && !regPhoneFailed) loadRegisteredPhone();
+  var sig = [rgState.st, rgState.cat, rgState.catSt, rgState.contact, rgState.from, rgState.to,
+    regCatStateCountsLoaded ? "1" : "0", regCatStatePhoneCountsLoaded ? "1" : "0",
+    regCatStateDateIndexLoaded ? "1" : "0", regDateIndexLoaded ? "1" : "0",
+    regPhoneRows ? "1" : "0"].join("|");
+  if (sig === regFilterCountsKey) return;
+  /* A null count means a needed file is still loading — keep the
+     previous options until it lands. The first paint has no
+     previous options, so it builds with the index totals. */
+  if (regFilterCountsKey && !regFilterCountsReady()) return;
+  regFilterCountsKey = sig;
+  buildRegFilterOptions();
+}
+function rgCatSlug(key){
+  return key.indexOf("cat:") === 0 ? key.slice(4) : "";
+}
+function regFileFor(code){
+  if (regFileByCode[code]) return regFileByCode[code];
+  if (code === "CA-FED") return "canada-federal.json";
+  return String(code || "").toLowerCase() + ".json";
+}
+/* Chunk directory: category chunks live under data/registered/cat/,
+   state chunks under data/registered/. */
+function regChunkDir(key){
+  return rgCatSlug(key) ? "data/registered/cat/" : "data/registered/";
+}
+/* Chunk n of a source: chunk 0 keeps the base file name
+   (tx.json / business-consulting.json), chunk n>=1 is
+   <base>-<n>.json (tx-1.json ...). For the All-states source the
+   global chunk n belongs to the state whose cumulative chunk
+   count first exceeds n (2,000 rows per chunk, states in index
+   order) — so a direct page jump lands on the right state's
+   chunk file without walking the earlier states. */
+function regAllChunkFile(n){
+  var states = (regIndex && Array.isArray(regIndex.states)) ? regIndex.states : [];
+  var acc = 0;
+  for (var i = 0; i < states.length; i++) {
+    var c = states[i].chunks || 0;
+    if (n < acc + c) {
+      var m = n - acc;
+      var base = regFileFor(states[i].code);
+      return m ? base.replace(/\.json$/i, "") + "-" + m + ".json" : base;
+    }
+    acc += c;
+  }
+  return states.length ? regFileFor(states[states.length - 1].code) : "";
+}
+function regChunkFile(key, n){
+  if (key === "ALL") return regAllChunkFile(n);
+  var slug = rgCatSlug(key);
+  var base = slug ? slug + ".json" : regFileFor(key);
+  if (!n) return base;
+  return base.replace(/\.json$/i, "") + "-" + n + ".json";
+}
+/* ---- All-states country sections ----
+   The All-states source concatenates every state's chunks in
+   index order, with the Canada-federal file (CA-FED) sitting in
+   the middle — so its rows would interleave with US rows. The
+   display sequence is instead United States (every state except
+   CA-FED, in index order), then Canada (the CA-FED file alone).
+   These helpers map a section-relative chunk index to the global
+   chunk index regAllChunkFile() understands, so the direct-jump
+   pager fetches the right file for any display offset. Totals
+   come from the live index — never hardcoded. */
+function regAllSections(){
+  var states = (regIndex && Array.isArray(regIndex.states)) ? regIndex.states : [];
+  var usTotal = 0, caTotal = 0, usChunks = 0, caChunks = 0, caStartChunk = 0;
+  var acc = 0;
+  states.forEach(function (s){
+    var c = s.chunks || 0, t = s.total || 0;
+    if (s.code === "CA-FED") { caTotal = t; caChunks = c; caStartChunk = acc; }
+    else { usTotal += t; usChunks += c; }
+    acc += c;
+  });
+  return { usTotal: usTotal, caTotal: caTotal, usChunks: usChunks, caChunks: caChunks, caStartChunk: caStartChunk, totalChunks: acc };
+}
+/* Global chunk index of the n-th United States chunk (n counts
+   only non-CA-FED chunks, in index order). */
+function regAllUSGlobalChunk(n){
+  var states = (regIndex && Array.isArray(regIndex.states)) ? regIndex.states : [];
+  var usAcc = 0, gAcc = 0;
+  for (var i = 0; i < states.length; i++) {
+    var c = states[i].chunks || 0;
+    if (states[i].code === "CA-FED") { gAcc += c; continue; }
+    if (n < usAcc + c) return gAcc + (n - usAcc);
+    usAcc += c; gAcc += c;
+  }
+  return Math.max(0, gAcc - 1);
+}
+/* Global chunk index of the n-th Canada chunk (CA-FED only). */
+function regAllCAGlobalChunk(n){
+  return regAllSections().caStartChunk + n;
+}
+function regIndexEntry(code){
+  if (!regIndex || !Array.isArray(regIndex.states)) return null;
+  for (var i = 0; i < regIndex.states.length; i++) {
+    if (regIndex.states[i].code === code) return regIndex.states[i];
+  }
+  return null;
+}
+function regCatEntry(slug){
+  if (!regIndex || !Array.isArray(regIndex.categories)) return null;
+  for (var i = 0; i < regIndex.categories.length; i++) {
+    if (regIndex.categories[i].slug === slug) return regIndex.categories[i];
+  }
+  return null;
+}
+function regSourceEntry(key){
+  if (key === "ALL") return regAllEntry();
+  var slug = rgCatSlug(key);
+  return slug ? regCatEntry(slug) : regIndexEntry(key);
+}
+/* Synthetic "All states" source: every state's rows, newest
+   first per state, states in index order. Totals come from the
+   live index — never hardcoded (the built total moves as
+   future-dated rows are excluded from the files). */
+function regAllEntry(){
+  if (!regIndex || !Array.isArray(regIndex.states)) return null;
+  var total = (typeof regIndex.total === "number") ? regIndex.total : 0;
+  var shown = 0, phones = 0, chunks = 0, sumTotal = 0;
+  regIndex.states.forEach(function (s){
+    sumTotal += s.total || 0; shown += s.shown || 0;
+    phones += s.with_phone || 0; chunks += s.chunks || 0;
+  });
+  if (!total) total = sumTotal;
+  return { code: "ALL", name: "All states", total: total, shown: shown, with_phone: phones, chunks: chunks };
+}
+/* With-phone count for the source actually on screen (A3): the
+   state total, the category total, or — inside a category+state —
+   the exact count from cat-state-counts, when that file has
+   loaded. Callers disable the phone filter only on a known 0. */
+function rgPhonesForCurrentSource(){
+  if (rgIsCat() && rgState.catSt) {
+    var exact = regCatStatePhoneCount(rgState.cat, rgState.catSt);
+    if (exact !== null) return exact;
+  }
+  return regWithPhone(rgKey());
+}
+function regTotalChunks(key){
+  var e = regSourceEntry(key);
+  return e ? e.chunks : 1;
+}
+function regWithPhone(key){
+  var e = regSourceEntry(key);
+  return (e && e.with_phone) || 0;
+}
+function regMoreChunks(key){
+  return (regChunksLoaded[key] || 0) < regTotalChunks(key);
+}
+/* Direct page jump: plain state or category browse, All contact,
+   no search. The full source total is browsable by fetching the
+   single chunk that holds the requested page — never by walking
+   every chunk before it. Sparse views (a category narrowed to one
+   state, the No-phone-yet filter, search, a sparse date range)
+   cannot jump that way — their rows are sparse across the source
+   chunks — so they seek instead: the requested page is set and
+   chunks load progressively until it is in memory (see
+   regSeekPage in renderRegistered()). */
+function regDirectJump(){
+  return rgState.contact === "all" && !rgState.q && (!rgIsCat() || !rgState.catSt);
+}
+/* Page jumps work in every view now — direct where a single chunk
+   holds the page, by progressive seeking everywhere else. The only
+   time the jump controls stay off is before the registered index
+   has loaded at all (renderRegistered() returns early then and
+   rgPagerOff() covers the whole pager). */
+function regJumpable(){
+  return !!regIndex;
+}
+/* Rows cached for a source: the contiguous prefix plus any
+   directly-fetched chunks — the honest "cached so far" figure. */
+function regCachedRows(key){
+  return ((regLoaded[key] || []).length) + (regSparseRows[key] || 0);
+}
+/* ---- Registered date-range filter ----
+   Rows are newest-first, so a date range maps to a contiguous row
+   window [start, start+count) in the source's chunk files: start =
+   rows with a date newer than the to-date, count = rows with
+   from <= date <= to. The window comes from the per-day index, so
+   the client never scans the whole source to find it. One end of
+   the range may be left open. */
+function rgHasDateRange(){ return !!(rgState.from || rgState.to); }
+/* ---- registered date-range commit ----
+   Same hazard as the home working list (see commitDateFilters):
+   a native date input fires `input` + `change` on every keystroke
+   that yields a parseable date, so typing the To year reports
+   0002, 0020, 0202 before 2026. The old rgOnDateChange reacted to
+   each one at once: with From already 2026-12-01, the
+   intermediate To 0002-12-09 looked inverted, so it swapped and
+   WROTE 0002-12-09 back into From and 2026-12-01 back into the To
+   field the user was still typing in — resetting Chrome's
+   in-progress edit, so the remaining digits produced a year of
+   0006 and an empty month/day ("mm/dd/0026") and the label read
+   "registered from Dec 9, 0002". A popup day-pick suffered the
+   same swap: the picked date was written into the OTHER field.
+   The fix is the same: typing only schedules a commit after a
+   quiet period; the commit reads both fields once, swaps in
+   state, and never writes back into the field that still has
+   focus (that write waits for blur). */
+var rgDateCommitTimer = null;
+function rgSyncDateInputs(){
+  var rgFrom = $("rg-from"), rgTo = $("rg-to");
+  if (rgFrom && document.activeElement !== rgFrom && rgFrom.value !== rgState.from) rgFrom.value = rgState.from;
+  if (rgTo && document.activeElement !== rgTo && rgTo.value !== rgState.to) rgTo.value = rgState.to;
+}
+function rgDateInputsSettled(){
+  var rgFrom = $("rg-from"), rgTo = $("rg-to");
+  var from = rgFrom ? rgFrom.value : "", to = rgTo ? rgTo.value : "";
+  if (from && to && from > to) { var tmp = from; from = to; to = tmp; }
+  return from === rgState.from && to === rgState.to;
+}
+function rgCommitDateFilters(){
+  clearTimeout(rgDateCommitTimer); rgDateCommitTimer = null;
+  var rgFrom = $("rg-from"), rgTo = $("rg-to");
+  var from = rgFrom ? rgFrom.value : "", to = rgTo ? rgTo.value : "";
+  /* A year below 1000 is a year still being typed (see
+     commitDateFilters): never let it into state, swap with it, or
+     write it back — keep the last committed value for that side. */
+  if (from && yearOf(from) < 1000) from = rgState.from;
+  if (to && yearOf(to) < 1000) to = rgState.to;
+  if (from && to && from > to) { var tmp = from; from = to; to = tmp; }
+  rgState.from = from; rgState.to = to;
+  rgSyncDateInputs();
+  rgState.page = 0;
+  regSeekPage = -1;
+  regRangePendingNext = false;
+  if (rgHasDateRange()) loadRegDateIndex();
+  renderRegistered();
+}
+function rgScheduleDateCommit(){
+  clearTimeout(rgDateCommitTimer);
+  rgDateCommitTimer = setTimeout(rgCommitDateFilters, 300);
+}
+/* Per-day counts map for the current source: null while its index
+   file has not loaded (or has failed — the caller then falls back
+   to filtering the loaded rows). A loaded file with no entry for
+   the source is {} — a 0-row source yields an empty range, never a
+   permanent "loading" state. */
+function rgDateCounts(key){
+  if (rgCatSlug(key)) {
+    if (!regCatDateIndexLoaded) return null;
+    return (regCatDateIndex && regCatDateIndex[rgState.cat]) || {};
+  }
+  if (!regDateIndexLoaded) return null;
+  if (key === "ALL") {
+    /* All states: merge every state's per-day counts. */
+    var merged = {};
+    (regIndex.states || []).forEach(function (s){
+      var m = (regDateIndex && regDateIndex[s.code]) || {};
+      Object.keys(m).forEach(function (d){ merged[d] = (merged[d] || 0) + (m[d] || 0); });
+    });
+    return merged;
+  }
+  return (regDateIndex && regDateIndex[key]) || {};
+}
+/* Row window for a date range, from a per-day counts map: start =
+   rows newer than the to-date, count = rows with from <= date <=
+   to. One end of the range may be left open. */
+function rgRangeFromCounts(counts, from, to){
+  var start = 0, count = 0;
+  var dates = Object.keys(counts).sort();
+  for (var i = 0; i < dates.length; i++) {
+    var d = dates[i], c = counts[d];
+    if (to && d > to) start += c;      /* newer than to-date: before the range */
+    else if (from && d < from) { /* older than from-date: after the range */ }
+    else count += c;
+  }
+  return { start: start, count: count };
+}
+function rgRange(){
+  if (!rgHasDateRange()) return null;
+  /* Still waiting on the index file: no window yet — the caller
+     shows "Loading date index…" instead of guessing. */
+  if (!regDateIndexLoaded && !regDateIndexFailed && !rgIsCat()) return null;
+  if (rgIsCat() && !regCatDateIndexLoaded && !regDateIndexFailed) return null;
+  var counts = rgDateCounts(rgKey());
+  if (!counts) return null; /* index failed: fall back to loaded rows */
+  return rgRangeFromCounts(counts, rgState.from || "", rgState.to || "");
+}
+/* Per-section date-range windows for the All-states source: the
+   United States window and the Canada window, each computed from
+   its own states' per-day counts. The two windows sum to the
+   merged rgRange() window. Null when no range is active, the
+   source is not All-states, or the date index is not loaded. */
+function rgRangeSections(){
+  if (!rgHasDateRange() || rgKey() !== "ALL") return null;
+  if (!regDateIndexLoaded || regDateIndexFailed) return null;
+  var usCounts = {}, caCounts = {};
+  (regIndex.states || []).forEach(function (s){
+    var m = (regDateIndex && regDateIndex[s.code]) || {};
+    var target = s.code === "CA-FED" ? caCounts : usCounts;
+    Object.keys(m).forEach(function (d){ target[d] = (target[d] || 0) + (m[d] || 0); });
+  });
+  return {
+    us: rgRangeFromCounts(usCounts, rgState.from || "", rgState.to || ""),
+    ca: rgRangeFromCounts(caCounts, rgState.from || "", rgState.to || "")
+  };
+}
+/* How many chunks the current range window spans (0 when no range
+   or an empty range) — the cap check for Old-to-New on a sparse
+   range, which must load every range chunk before reversing. */
+function rgRangeChunkSpan(){
+  var range = rgRange();
+  if (!range || range.count <= 0) return 0;
+  var first = Math.floor(range.start / REGISTERED_CHUNK);
+  var last = Math.floor((range.start + range.count - 1) / REGISTERED_CHUNK);
+  return last - first + 1;
+}
+/* A range is directly jumpable when it is a contiguous row window
+   with no sparse filter on top: All contact, no search, and (in
+   category mode) no state narrowing. The direct path then fetches
+   the chunk(s) holding the requested page — never the whole range.
+   Category+state, No-phone-yet and search use the range-prefix
+   path below instead. */
+function rgRangeDirect(){
+  if (!rgRange() || rgState.contact !== "all" || rgState.q) return false;
+  if (rgIsCat() && rgState.catSt) return false;
+  return true;
+}
+/* In-range rows held in cached chunks, in file order, stopping at
+   the first uncached chunk in the window — so the returned prefix
+   is gapless. complete=false means range chunks remain unfetched. */
+/* True in-range row window, from the date-index window extended by
+   the actual dates in the cached chunks. The date index is a
+   snapshot that can lag the chunk files by a few rows after a
+   pipeline refresh (Dec 10: cat-date-index said 283 Contractors
+   Dec 1-8 while the file held 290 — the single Texas row sat at
+   position 284, just past the stale window, so the category+state
+   range showed 0 rows with an "(of 283 in range)" header).
+   Extending by date makes the client robust to that skew: the
+   window ends where the dates leave the range, not where the stale
+   count says. complete=false when the forward scan stops at an
+   uncached chunk while still inside the range (more rows may live
+   there); nextChunk is that chunk, or -1. The backward extension
+   only ever runs over cached rows — an uncached chunk before the
+   window never marks the prefix incomplete (it would otherwise
+   fetch a chunk just to confirm a boundary). */
+function rgRangeWindow(){
+  var range = rgRange();
+  if (!range || range.count <= 0) return null;
+  var key = rgKey();
+  var from = rgState.from || "", to = rgState.to || "";
+  var totalChunks = regTotalChunks(key);
+  function rowAt(pos){
+    if (pos < 0) return undefined;
+    var n = Math.floor(pos / REGISTERED_CHUNK);
+    if (n >= totalChunks) return null; /* past the end of the source */
+    var chunk = regCache[regChunkDir(key) + regChunkFile(key, n)];
+    if (!chunk) return undefined; /* chunk not cached yet */
+    var off = pos - n * REGISTERED_CHUNK;
+    /* A short final chunk ends the source; a short non-final chunk
+       is a data gap — treat it as uncached, never as end-of-file. */
+    if (off >= chunk.length) return (n === totalChunks - 1) ? null : undefined;
+    return chunk[off];
+  }
+  var start = range.start, end = range.start + range.count;
+  var complete = true, nextChunk = -1;
+  /* Backward: rows before `start` are newer than `to` — unless the
+     index overcounted them, in which case they are still in range.
+     Cached rows only; an uncached chunk ends the scan silently. */
+  while (start > 0) {
+    var prev = rowAt(start - 1);
+    if (prev === undefined || prev === null) break;
+    if (to && (prev.r || "") > to) break;
+    start--;
+  }
+  /* Forward: rows at/after `end` are older than `from` — unless the
+     index undercounted the range, in which case they are still in
+     range. An uncached chunk while still in range means the window
+     is incomplete and that chunk is next to fetch. */
+  while (true) {
+    var nxt = rowAt(end);
+    if (nxt === null) break; /* end of source: window fully captured */
+    if (nxt === undefined) {
+      complete = false;
+      nextChunk = Math.floor(end / REGISTERED_CHUNK);
+      break;
+    }
+    if (from && (nxt.r || "") < from) break;
+    end++;
+  }
+  return { start: start, end: end, complete: complete, nextChunk: nextChunk };
+}
+/* In-range rows held in cached chunks, in file order, stopping at
+   the first uncached chunk in the window — so the returned prefix
+   is gapless. complete=false means range chunks remain unfetched. */
+function rgRangePrefixRows(){
+  var win = rgRangeWindow();
+  if (!win) return null;
+  var key = rgKey();
+  if (win.end <= win.start) return { rows: [], complete: true };
+  var first = Math.floor(win.start / REGISTERED_CHUNK);
+  var last = Math.floor((win.end - 1) / REGISTERED_CHUNK);
+  var rows = [], complete = win.complete;
+  for (var n = first; n <= last; n++) {
+    var chunk = regCache[regChunkDir(key) + regChunkFile(key, n)];
+    if (!chunk) { complete = false; break; }
+    var lo = Math.max(0, win.start - n * REGISTERED_CHUNK);
+    var hi = Math.min(REGISTERED_CHUNK, win.end - n * REGISTERED_CHUNK);
+    rows = rows.concat(chunk.slice(lo, hi));
+  }
+  return { rows: rows, complete: complete };
+}
+/* First uncached chunk index inside the range window, or -1 when
+   every range chunk is cached. */
+function rgNextRangeChunk(){
+  var win = rgRangeWindow();
+  if (!win) return -1;
+  var key = rgKey();
+  var first = Math.floor(win.start / REGISTERED_CHUNK);
+  var last = Math.floor((win.end - 1) / REGISTERED_CHUNK);
+  for (var n = first; n <= last; n++) {
+    if (!regCache[regChunkDir(key) + regChunkFile(key, n)]) return n;
+  }
+  /* The extension stop-chunk is only a fetch target when it is not
+     already cached (a short-chunk data gap reports it while cached). */
+  if (win.nextChunk >= 0 && !regCache[regChunkDir(key) + regChunkFile(key, win.nextChunk)]) return win.nextChunk;
+  return -1;
+}
+/* In-range rows currently cached (any chunk), for the honest
+   "newest X of Y" header and the direct-jump cached note. Counts
+   by actual date, so a stale index window cannot inflate it. */
+function rgRangeCachedCount(){
+  var win = rgRangeWindow();
+  if (!win) return 0;
+  var key = rgKey();
+  if (win.end <= win.start) return 0;
+  var from = rgState.from || "", to = rgState.to || "";
+  var first = Math.floor(win.start / REGISTERED_CHUNK);
+  var last = Math.floor((win.end - 1) / REGISTERED_CHUNK);
+  var total = 0;
+  for (var n = first; n <= last; n++) {
+    var chunk = regCache[regChunkDir(key) + regChunkFile(key, n)];
+    if (!chunk) continue;
+    var lo = Math.max(0, win.start - n * REGISTERED_CHUNK);
+    var hi = Math.min(REGISTERED_CHUNK, win.end - n * REGISTERED_CHUNK);
+    for (var i = lo; i < hi; i++) {
+      var d = chunk[i].r || "";
+      if ((!from || d >= from) && (!to || d <= to)) total++;
+    }
+  }
+  return total;
+}
+/* Filtered in-range rows loaded so far (sparse-range path): the
+   range prefix through the same per-row filters as the main list.
+   [] when no range is active. */
+function rgRangeList(){
+  var prefix = rgRangePrefixRows();
+  if (!prefix) return [];
+  return prefix.rows.filter(rgRowPasses);
+}
+/* Lazy-load both date-index files once, only when a date range is
+   picked. On failure the view falls back to filtering the rows
+   loaded so far (never a guessed total). */
+function loadRegDateIndex(){
+  if (regDateIndexLoaded || regDateIndexLoading || regDateIndexFailed) return;
+  regDateIndexLoading = true;
+  fetch("data/registered/date-index.json")
+    .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (json){
+      if (json && typeof json === "object") { regDateIndex = json; regDateIndexLoaded = true; }
+      return fetch("data/registered/cat-date-index.json");
+    })
+    .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (json){
+      if (json && typeof json === "object") { regCatDateIndex = json; regCatDateIndexLoaded = true; }
+      regDateIndexLoading = false;
+      renderRegistered();
+    })
+    .catch(function (){
+      regDateIndexLoading = false;
+      regDateIndexFailed = true;
+      renderRegistered();
+    });
+}
+function regRows(){
+  /* Has-phone filter runs off the flat with-phone file, complete
+     across all chunks; everything else runs off the chunks loaded
+     so far for the source, newest first. Category rows carry the
+     category slug under r.k (r.c is the city — never read it as
+     the category). */
+  if (rgState.contact === "phone") {
+    if (!regPhoneRows) return [];
+    if (rgIsCat()) {
+      var slug = rgState.cat;
+      /* Category + state: filter the complete with-phone set by
+         category slug AND state ("" = all states). */
+      return regPhoneRows.filter(function (r){
+        return r.k === slug && (!rgState.catSt || (r.s || "") === rgState.catSt);
+      });
+    }
+    var code = rgState.st;
+    /* All states ("") takes the whole with-phone set. */
+    return regPhoneRows.filter(function (r){ return !code || r.s === code; });
+  }
+  return regLoaded[rgKey()] || [];
+}
+/* Per-row filters shared by the main list, the phone set and the
+   date-range prefix: category+state narrowing, contact, search,
+   and — when a range is set — the registration-date window. The
+   date check is a no-op for rows already sliced from the range
+   window, and it is what filters the complete Has-phone set and
+   the loaded-rows fallback when the date index failed. */
+function rgRowPasses(r){
+  var q = norm(rgState.q);
+  /* Category + state: narrow the loaded category rows to the
+     chosen state ("" = all states). State mode needs no filter —
+     its chunk files are already per-state. */
+  if (rgIsCat() && rgState.catSt && (r.s || "") !== rgState.catSt) return false;
+  if (rgState.contact === "phone" && !r.p) return false;
+  if (rgState.contact === "none" && r.p) return false;
+  if (rgHasDateRange() && !inDateRange(r.r, rgState.from, rgState.to)) return false;
+  if (q && norm(r.n).indexOf(q) === -1) return false;
+  return true;
+}
+function regFilteredRows(){
+  return regRows().filter(rgRowPasses);
+}
+/* Category rows loaded so far, narrowed to the chosen state but
+   before the contact / search filters — the "loaded so far" figure
+   for the header count in category+state mode. */
+function regCatStateLoadedRows(){
+  var st = rgCatSt();
+  if (!st) return regRows();
+  return regRows().filter(function (r){ return (r.s || "") === st; });
+}
+function regCatName(slug){
+  /* Canonical display name for a stored category slug (r.k), from
+     the registered index — the same data, never an invented label.
+     Unknown slug falls back to r.k verbatim. "other" -> "Other". */
+  if (regIndex && Array.isArray(regIndex.categories)) {
+    for (var i = 0; i < regIndex.categories.length; i++) {
+      if (regIndex.categories[i].slug === slug) return regIndex.categories[i].name || slug;
+    }
+  }
+  return slug || "—";
+}
+/* Registered card location: always "Country / State / City", so a
+   card never has to be guessed by state code alone. The
+   Canada-federal file's rows carry province/territory codes
+   (ON, QC, NT, NU, YT, …), never "CA-FED" itself. */
+function regLoc(r){
+  var country = regCountryOfRow(r) === "CA" ? "Canada" : "United States";
+  var s = [country, stateName(r.s), r.c].filter(Boolean).join(" / ");
+  return s || "—";
+}
+function regCardHtml(r, num){
+  var hasPhone = !!r.p;
+  var hasWeb = !!r.w;
+  var webHref = hasWeb ? (/^https?:\/\//i.test(r.w) ? r.w : "https://" + r.w) : "";
+  var phone = hasPhone
+    ? '<a class="call" href="' + esc(telHref(r.p)) + '">Call ' + esc(r.p) + '</a>'
+    : '<span class="nophone">No phone yet</span>';
+  var badgeHtml = hasPhone
+    ? '<span class="badge live">● Has phone</span>'
+    : '<span class="badge unverified">● No phone yet</span>';
+  /* Category badge: r.k exactly as stored (data-cat holds the stored
+     slug verbatim); the visible label is its canonical index name,
+     so "other" shows as "Other" and is never hidden or relabelled. */
+  var catLabel = regCatName(r.k);
+  var catBadge = '<span class="catbadge" data-cat="' + esc(r.k || "") + '" title="Category">Category: ' + esc(catLabel) + '</span>';
+  var web = "";
+  if (hasWeb) {
+    web = '<div class="lead-domain"><a href="' + esc(webHref) + '" target="_blank" rel="noopener noreferrer">' + esc(String(r.w).replace(/^https?:\/\//i, "")) + '</a></div>';
+  }
+  var det = '<div class="detail">'
+    + '<div class="drow"><b>Registered</b><span>' + esc(fmtDate(r.r)) + '</span></div>'
+    + '<div class="drow"><b>Country</b><span>' + esc(regCountryOfRow(r) === "CA" ? "Canada" : "United States") + '</span></div>'
+    + '<div class="drow"><b>Category</b><span>' + esc(catLabel) + '</span></div>'
+    + '<div class="drow"><b>City</b><span>' + esc(r.c || "—") + '</span></div>'
+    + '<div class="drow"><b>State</b><span>' + esc(stateName(r.s)) + '</span></div>'
+    + (r.i ? '<div class="drow"><b>Registry ID</b><span>' + esc(r.i) + '</span></div>' : "")
+    + (r.e ? '<div class="drow"><b>Entity type</b><span>' + esc(r.e) + '</span></div>' : "")
+    + (hasPhone ? '<div class="drow"><b>Phone</b><a href="' + esc(telHref(r.p)) + '">' + esc(r.p) + '</a></div>' : "")
+    + (hasWeb ? '<div class="drow"><b>Website</b><a href="' + esc(webHref) + '" target="_blank" rel="noopener noreferrer">' + esc(r.w) + '</a></div>' : "")
+    + '</div>';
+  return '<article class="lead' + ((!hasPhone && !hasWeb) ? " fresh" : "") + '">'
+    + '<div class="lead-top"><span class="lead-num">#' + fmtNum(num) + '</span><h4>' + esc(r.n || "—") + '</h4>' + badgeHtml + '</div>'
+    + '<div class="lead-type"><span class="typechip">' + esc(r.e || "—") + '</span>' + catBadge + '<span class="loc">' + esc(regLoc(r)) + '</span></div>'
+    + web
+    + '<div class="lead-foot">' + phone + '<span class="launched">Registered ' + esc(fmtDate(r.r)) + '</span>'
+    + '<button class="details-btn" type="button">Details ▾</button></div>'
+    + det
+    + '</article>';
+}
+/* ---- Direct-jump country sections + sort ----
+   The direct path pages by display offset (page * 100). The
+   display sequence is the sections in order — United States,
+   then Canada for key ALL; a single section otherwise — each
+   section in the sort order (new: newest first; old: oldest
+   first, i.e. read from the section's end). A display window
+   resolves to source segments: {sec, key, srcStart, srcEnd,
+   reverse}, where srcStart/srcEnd are source offsets inside the
+   section (0 = the section's newest row). A window can span the
+   section boundary and a chunk boundary, so a page assembles
+   from up to two chunks per segment. */
+function rgDirectSections(){
+  var key = rgKey();
+  var entry = regSourceEntry(key);
+  if (rgRangeDirect()) {
+    if (key === "ALL") {
+      var wins = rgRangeSections();
+      if (!wins) return null;
+      return [
+        { sec: "us", key: key, len: wins.us.count, base: wins.us.start },
+        { sec: "ca", key: key, len: wins.ca.count, base: wins.ca.start }
+      ];
+    }
+    var range = rgRange();
+    if (!range) return null;
+    return [{ sec: "one", key: key, len: range.count, base: range.start }];
+  }
+  if (!entry) return null;
+  if (key === "ALL") {
+    var sec = regAllSections();
+    return [
+      { sec: "us", key: key, len: sec.usTotal, base: 0 },
+      { sec: "ca", key: key, len: sec.caTotal, base: 0 }
+    ];
+  }
+  return [{ sec: "one", key: key, len: entry.total, base: 0 }];
+}
+function rgDirectSegments(dispStart, dispLen){
+  var sections = rgDirectSections();
+  if (!sections) return [];
+  var total = 0;
+  sections.forEach(function (s){ total += s.len; });
+  var d0 = Math.max(0, dispStart), d1 = Math.min(total, dispStart + dispLen);
+  var out = [];
+  var pos = 0;
+  var asc = rgState.sort === "old";
+  sections.forEach(function (s){
+    var s0 = Math.max(d0, pos), s1 = Math.min(d1, pos + s.len);
+    if (s0 < s1) {
+      var o0 = s0 - pos, o1 = s1 - pos;
+      var srcStart, srcEnd;
+      if (asc) { srcStart = s.base + (s.len - o1); srcEnd = s.base + (s.len - o0); }
+      else { srcStart = s.base + o0; srcEnd = s.base + o1; }
+      out.push({ sec: s.sec, key: s.key, srcStart: srcStart, srcEnd: srcEnd, reverse: asc });
+    }
+    pos += s.len;
+  });
+  return out;
+}
+/* Chunk file path / fetch index for one chunk of a direct segment.
+   The "one" section is the current source; "us"/"ca" are the
+   All-states sections, mapped through the global chunk index. */
+function rgDirectChunkPath(seg, idx){
+  if (seg.sec === "us") return regChunkDir("ALL") + regAllChunkFile(regAllUSGlobalChunk(idx));
+  if (seg.sec === "ca") return regChunkDir("ALL") + regAllChunkFile(regAllCAGlobalChunk(idx));
+  return regChunkDir(seg.key) + regChunkFile(seg.key, idx);
+}
+function rgDirectChunkFetchIdx(seg, idx){
+  if (seg.sec === "us") return regAllUSGlobalChunk(idx);
+  if (seg.sec === "ca") return regAllCAGlobalChunk(idx);
+  return idx;
+}
+/* Per-country totals for a category browsed across all states,
+   from cat-state-counts.json when it has loaded, else the loaded
+   rows. Used for the country headings on category lists. */
+function rgCatSectionTotals(){
+  var us = 0, ca = 0;
+  if (regCatStateCountsLoaded && regCatStateCounts) {
+    var m = regCatStateCounts[rgState.cat];
+    if (m) {
+      Object.keys(m).forEach(function (code){
+        if (isCACode(code)) ca += m[code] || 0;
+        else us += m[code] || 0;
+      });
+      return { US: us, CA: ca };
+    }
+  }
+  var l = regFilteredRows();
+  l.forEach(function (r){ if (regCountryOfRow(r) === "CA") ca++; else us++; });
+  return { US: us, CA: ca };
+}
+function renderRegistered(){
+  var info = $("rg-info"), g = $("rg-grid"), countEl = $("rg-count");
+  var key = rgKey();
+  var entry = regSourceEntry(key);
+  /* Filter-option counts follow the filters in force (see
+     refreshRegFilterCounts) — keyed, so this is a no-op on the
+     chunk-loading renders. */
+  refreshRegFilterCounts();
+  /* Pager buttons stay disabled while a list is loading or failed
+     (A4): they must never invite paging on an empty "Loading…"
+     view. That covers the jump controls too, not just Prev/Next —
+     a jump clicked during a load would otherwise sit on a loading
+     view with nothing happening. */
+  function rgPagerOff(){
+    ["rg-prev", "rg-next", "rg-first", "rg-m10", "rg-p10", "rg-last", "rg-go", "rg-goto"].forEach(function (id){
+      var el = $(id);
+      if (el) el.disabled = true;
+    });
+  }
+  /* Category mode: the list spans all states and the state select
+     is ignored — disable it and say so, so a Striker is never
+     confused about what list they are paging through. */
+  var catName = rgIsCat() ? ((entry && entry.name) || rgState.cat) : "";
+  /* The state select stays enabled in category mode: it narrows the
+     category to one state ("" = All states). It always shows the
+     filter that is actually in force for the current mode. */
+  var stSel = $("rg-st");
+  if (stSel) {
+    stSel.disabled = false;
+    stSel.value = rgIsCat() ? (rgState.catSt || "") : rgState.st;
+  }
+  var rgSortSel = $("rg-sort");
+  if (rgSortSel) rgSortSel.value = rgState.sort;
+  var inCatState = rgIsCat() && !!rgState.catSt;
+  /* Date range: the row window for the current source, from the
+     per-day index (null while the index loads, or when the index
+     failed and the range falls back to the loaded rows). */
+  var range = rgRange();
+  var rangeActive = rgHasDateRange();
+  var rangeDirect = rgRangeDirect();
+  if (rangeActive && !regDateIndexLoaded && !regDateIndexLoading && !regDateIndexFailed) loadRegDateIndex();
+  var exactCatState = inCatState ? regExactCatStateTotal() : null;
+  if ((inCatState || rgIsCat()) && !rangeActive && !regCatStateCountsLoaded && !regCatStateCountsLoading && !regCatStateCountsFailed) loadRegCatStateCounts();
+  /* Sparse-range path: the in-range rows loaded so far. Null in
+     direct mode and in phone mode, which filter their own rows. */
+  var rangePrefix = (range && !rangeDirect && rgState.contact !== "phone") ? rgRangePrefixRows() : null;
+  /* Clear-dates control + picker bounds (the dates on file for
+     this source — a 0-row source leaves the bounds unset). */
+  var rgClearBtn = $("rg-clear-dates");
+  if (rgClearBtn) rgClearBtn.hidden = !rangeActive;
+  if (regDateIndexLoaded || regCatDateIndexLoaded) {
+    var rgCounts = rgDateCounts(key);
+    if (rgCounts) {
+      var rgDays = Object.keys(rgCounts).sort();
+      if (rgDays.length) {
+        /* Never rewrite min/max into a field the user is typing
+           in, and never rewrite an unchanged bound: Chrome clears
+           a date input's in-progress value when its min/max are
+           re-assigned (even to the same values) while the value
+           sits outside the bounds. Typing To Dec 9 in the Texas
+           view (max Dec 4) was wiped this way on every mid-typing
+           render — and again when the date-index fetch landed
+           mid-typing. A deferred bound lands on the next render
+           once the field is blurred. */
+        var rgDf = $("rg-from"), rgDt = $("rg-to");
+        var rgMin = rgDays[0], rgMax = rgDays[rgDays.length - 1];
+        if (rgDf && document.activeElement !== rgDf) {
+          if (rgDf.min !== rgMin) rgDf.min = rgMin;
+          if (rgDf.max !== rgMax) rgDf.max = rgMax;
+        }
+        if (rgDt && document.activeElement !== rgDt) {
+          if (rgDt.min !== rgMin) rgDt.min = rgMin;
+          if (rgDt.max !== rgMax) rgDt.max = rgMax;
+        }
+      }
+    }
+  }
+  var modeEl = $("rg-mode");
+  if (modeEl) {
+    if (!regIndex) modeEl.textContent = "";
+    else if (rgIsCat()) modeEl.textContent = "Browsing by category: " + catName + (rgState.catSt ? " in " + stateName(rgState.catSt) + " — pick All states above to browse across all states." : " — all states. Pick a state above to narrow to one state.");
+    else modeEl.textContent = "Browsing by state: " + ((entry && entry.name) || rgState.st) + " — all categories. Pick a category above to browse one category across all states.";
+  }
+  if (countEl) {
+    if (regIndexFailed) countEl.textContent = "Registered businesses could not be loaded — tap Refresh to try again.";
+    else if (!regIndex) countEl.textContent = "Loading…";
+    /* A6: while the source's rows have not loaded yet, show a
+       loading state — never "Showing newest 0 of N". The same
+       applies to a category+state whose rows all sit in chunks
+       that have not loaded yet (exact total known, 0 loaded). */
+    else if (rgState.contact === "phone" && !regPhoneRows && !regPhoneFailed) countEl.textContent = "Loading phone list…";
+    else if (rgState.contact !== "phone" && !regLoaded[key] && regTotalChunks(key) > 0) countEl.textContent = "Loading registered businesses…";
+    else if (inCatState && rgState.contact !== "phone" && !rangeActive && regCatStateLoadedRows().length === 0 && exactCatState !== null && exactCatState > 0 && regMoreChunks(key)) countEl.textContent = "Loading…";
+    else if (entry) {
+      /* Category label goes before "registered businesses":
+         "Showing newest X of Y Business Consulting registered
+         businesses". State mode keeps its exact previous wording. */
+      var label = catName ? catName + " " : "";
+      var stateSuffix = inCatState ? " in " + stateName(rgState.catSt) : "";
+      if (rangeActive) {
+        /* The displayed total is the in-range count from the
+           per-day index — never the full source total. */
+        var rangeLabel = fmtRange(rgState.from, rgState.to);
+        if (range && rgState.contact === "phone") {
+          if (!regPhoneRows) countEl.textContent = "Loading phone list…";
+          else {
+            var phSuffix = inCatState ? stateSuffix : (rgIsCat() ? "" : " in " + (entry.name || rgState.st));
+            countEl.textContent = "Showing all " + fmtNum(regFilteredRows().length) + " " + label + "registered businesses with a phone number" + phSuffix + " — registered " + rangeLabel + " (of " + fmtNum(range.count) + " in range)";
+          }
+        } else if (range && rgState.contact === "none") {
+          var noneLoaded = rangePrefix ? rangePrefix.rows.filter(function (r){ return !r.p; }).length : 0;
+          /* No "of Y" claim for the no-phone total: Y is the
+             unfiltered in-range count, X the no-phone rows loaded
+             so far — exact only once the whole range is loaded. */
+          countEl.textContent = "Showing newest " + fmtNum(noneLoaded) + " " + label + "registered businesses with no phone yet" + stateSuffix + " — registered " + rangeLabel
+            + ((rangePrefix && rangePrefix.complete) ? " (of " + fmtNum(range.count) + " in range)" : " (loading…)");
+        } else if (range) {
+          if (rangePrefix) {
+            /* Sparse filter on top of the range (category+state or
+               search): X is the filtered rows loaded so far. No
+               "of Y" claim — the exact filtered total is known
+               only once the whole range is loaded. */
+            var sparseLoaded = rangePrefix.rows.filter(rgRowPasses).length;
+            countEl.textContent = "Showing newest " + fmtNum(sparseLoaded) + " " + label + "registered businesses" + stateSuffix + " — registered " + rangeLabel
+              + (rangePrefix.complete ? " (of " + fmtNum(range.count) + " in range)" : " (loading…)");
+          } else {
+            countEl.textContent = "Showing newest " + fmtNum(rgRangeCachedCount()) + " of " + fmtNum(range.count) + " " + label + "registered businesses" + stateSuffix + " — registered " + rangeLabel;
+          }
+        } else {
+          countEl.textContent = regDateIndexFailed
+            ? "Registered " + rangeLabel + " — the date index could not be loaded, so the range filters the newest loaded rows only."
+            : "Loading date index…";
+        }
+      } else if (inCatState) {
+        /* Category + state: the total is the EXACT count from
+           cat-state-counts.json; X is the matching rows loaded so
+           far. Until the counts file loads, say so — never present
+           the loaded-so-far figure as the total. */
+        var loadedState = regCatStateLoadedRows();
+        if (rgState.contact === "phone") {
+          var phoneTotal = exactCatState !== null ? exactCatState
+            : (regPhoneRows ? loadedState.length : null);
+          var phoneOfTotal = regCatStateCount(rgState.cat, rgState.catSt);
+          countEl.textContent = phoneTotal === null
+            ? "Loading exact count…"
+            : "Showing all " + fmtNum(phoneTotal) + " " + label + "registered businesses with a phone number" + stateSuffix
+              + (phoneOfTotal === null ? "" : " — of " + fmtNum(phoneOfTotal) + " total");
+        } else if (rgState.contact === "none") {
+          var loadedNone = loadedState.filter(function (r){ return !r.p; }).length;
+          countEl.textContent = exactCatState === null
+            ? "Showing newest " + fmtNum(loadedNone) + " " + label + "registered businesses with no phone yet" + stateSuffix + " — exact total loading…"
+            : "Showing newest " + fmtNum(loadedNone) + " of " + fmtNum(exactCatState) + " " + label + "registered businesses with no phone yet" + stateSuffix;
+        } else {
+          countEl.textContent = exactCatState === null
+            ? "Showing newest " + fmtNum(loadedState.length) + " " + label + "registered businesses" + stateSuffix + " — exact total loading…"
+            : "Showing newest " + fmtNum(loadedState.length) + " of " + fmtNum(exactCatState) + " " + label + "registered businesses" + stateSuffix;
+        }
+      } else if (rgState.contact === "phone") {
+        /* Complete phone set for the source, from the index — the
+           with-phone file covers every chunk, so this is the true
+           count, not a loaded-so-far count. */
+        countEl.textContent = "Showing all " + fmtNum(regWithPhone(key)) + " " + label + "registered businesses with a phone number" + (rgIsCat() ? "" : " in " + (entry.name || rgState.st)) + " — of " + fmtNum(entry.total) + " total";
+      } else if (rgState.contact === "none") {
+        /* No-phone-yet total is the source total minus its
+           with-phone count (index); X is the no-phone rows loaded
+           so far. */
+        var loadedNone = regRows().filter(function (r){ return !r.p; }).length;
+        countEl.textContent = "Showing newest " + fmtNum(loadedNone) + " of " + fmtNum(entry.total - regWithPhone(key)) + " " + label + "registered businesses with no phone yet";
+      } else {
+        countEl.textContent = "Showing newest " + fmtNum((regLoaded[key] || []).length) + " of " + fmtNum(entry.total) + " " + label + "registered businesses";
+      }
+    }
+    else countEl.textContent = "Loading…";
+  }
+  if (!regIndex) {
+    if (info) info.textContent = regIndexFailed
+      ? "Registered businesses could not be loaded — tap Refresh to try again."
+      : "Loading…";
+    if (g) g.innerHTML = regIndexFailed
+      ? '<div class="empty">Registered businesses could not be loaded — tap Refresh to try again.</div>'
+      : "";
+    var pi0 = $("rg-pageinfo");
+    if (pi0) pi0.textContent = "";
+    rgPagerOff();
+    return;
+  }
+  /* A range is set but its per-day index is still loading: wait
+     for it instead of showing the unfiltered list. (When the index
+     failed, render continues below and the range filters the rows
+     loaded so far — see the header note.) */
+  if (rangeActive && !range && !regDateIndexFailed) {
+    if (info) info.textContent = "Loading date index…";
+    if (g) g.innerHTML = "";
+    var piDate = $("rg-pageinfo");
+    if (piDate) piDate.textContent = "";
+    if (countEl) countEl.textContent = "Loading date index…";
+    rgPagerOff();
+    return;
+  }
+  if (rgState.contact === "phone") {
+    if (regPhoneFailed) {
+      if (info) info.textContent = "The phone list could not be loaded — tap Refresh to try again.";
+      if (g) g.innerHTML = '<div class="empty">The phone list could not be loaded — tap Refresh to try again.</div>';
+      if (countEl) countEl.textContent = "The phone list could not be loaded — tap Refresh to try again.";
+      rgPagerOff();
+      return;
+    }
+    if (!regPhoneRows) {
+      if (info) info.textContent = "Loading…";
+      if (g) g.innerHTML = "";
+      loadRegisteredPhone();
+      rgPagerOff();
+      return;
+    }
+  } else {
+    var path0 = regChunkDir(key) + regChunkFile(key, 0);
+    if (regFailed[path0] && !regLoaded[key]) {
+      if (info) info.textContent = "This list could not be loaded — tap Refresh to try again.";
+      if (g) g.innerHTML = '<div class="empty">This list could not be loaded — tap Refresh to try again.</div>';
+      if (countEl) countEl.textContent = "This list could not be loaded — tap Refresh to try again.";
+      rgPagerOff();
+      return;
+    }
+    if (!regLoaded[key]) {
+      if (info) info.textContent = "Loading…";
+      if (g) g.innerHTML = "";
+      loadRegisteredSource(key);
+      rgPagerOff();
+      return;
+    }
+  }
+  /* Sparse date range: page through the in-range rows loaded so
+     far (the range prefix), not the newest-first prefix — the two
+     windows differ whenever the range starts below the newest
+     rows. Direct-range and phone mode keep regFilteredRows(). */
+  var list = rangePrefix ? rangePrefix.rows.filter(rgRowPasses) : regFilteredRows();
+  /* Category + state, no search: the paging total is the EXACT
+     count from cat-state-counts.json, not the rows loaded so far.
+     With a search, or while the counts file is still loading, the
+     total falls back to the loaded rows (with the honest note
+     below). The phone set is complete once loaded, so it always
+     pages within itself. Plain state browse also uses the EXACT
+     index total: All pages the full total by direct chunk jumps;
+     No phone yet pages the exact total minus the with-phone count
+     with the existing sequential loading. A date range replaces
+     all of those totals with the in-range count (direct mode) or
+     the loaded in-range rows (sparse mode). */
+  var exactTotal = (!rgState.q && rgState.contact !== "phone" && inCatState && !rangeActive)
+    ? exactCatState : null;
+  if (exactTotal === null && !rgIsCat() && entry && !rgState.q && !rangeActive) {
+    if (rgState.contact === "all") exactTotal = entry.total;
+    else if (rgState.contact === "none") exactTotal = entry.total - regWithPhone(key);
+  }
+  /* Plain category browse (all states): the paging total is the
+     category total from the index, so the pager — and the jump
+     controls — use the category's real page count, not the rows
+     loaded so far. Category+state keeps the exact count from
+     cat-state-counts.json above; No-phone-yet stays loaded-so-far
+     (sparse filter, no direct jump). */
+  if (exactTotal === null && rgIsCat() && !inCatState && entry && !rgState.q && !rangeActive && rgState.contact === "all") {
+    exactTotal = entry.total;
+  }
+  /* Date range, directly jumpable: the paging total is the in-range
+     count from the per-day index — never the full source total. */
+  if (exactTotal === null && rangeDirect) exactTotal = range.count;
+  var displayTotal = exactTotal !== null ? exactTotal : list.length;
+  var pages = Math.max(1, Math.ceil(displayTotal / PAGE_SIZE));
+  /* While a jump is seeking, the page count is the rows loaded so
+     far (sparse views) and the target sits past it — clamping here
+     would throw the target away before the chunks that hold it
+     have loaded. The seek-completion code below clamps instead,
+     once loading can no longer reach the target. */
+  if (regSeekPage < 0) {
+    if (rgState.page >= pages) rgState.page = pages - 1;
+    if (rgState.page < 0) rgState.page = 0;
+  } else if (rgState.page < 0) rgState.page = 0;
+  /* start is the DISPLAY offset (page * 100) in every mode now:
+     in a directly-jumpable date range the range start is the
+     section base inside rgDirectSegments(), not an offset added
+     here — page 0 is the newest in-range rows in either sort. */
+  var start = rgState.page * PAGE_SIZE;
+  /* A seek whose target page is already in memory is done — clear
+     it so the render below shows the rows instead of a loading
+     state. (Direct views never seek, and a direct range's start
+     is a source offset, not a position in this list.) */
+  if (regSeekPage >= 0 && !rangeDirect && start < list.length) regSeekPage = -1;
+  /* Direct page jump (plain state, All, no search): the page's
+     rows come from the chunk(s) that hold them, resolved through
+     rgDirectSegments() — the display sequence is United States
+     then Canada (key ALL), each section in the sort order, so a
+     page never spans two sections except at the boundary, and an
+     Old-to-New page reads from the section's end. A page can
+     straddle a chunk boundary (the range start is rarely a
+     multiple of 100, and a section boundary is never one), so a
+     short first chunk is topped up from the next chunk in the
+     same section — or the next section's first chunk at the
+     boundary. */
+  var direct = (regDirectJump() || rangeDirect) && entry && (entry.total || 0) > 0;
+  var directLoading = false, directFailed = false;
+  /* Old to New on the non-direct paths (sparse / phone / search /
+     sparse-range): the loaded list is newest-first in file order,
+     so Old to New sorts it ascending. Sparse lists must load
+     every remaining chunk before reversing — otherwise page 1
+     would show the oldest of the newest loaded rows, not the
+     oldest rows. Capped at 60 chunks (~120,000 rows): larger
+     sources fall back to newest-first with an honest note (see
+     oldCapped / rangeOldCapped). The direct path never uses
+     displayList — its slice is assembled from chunks below. */
+  var sparseOld = rgState.sort === "old" && !direct && !rangePrefix && rgState.contact !== "phone";
+  var oldCapped = sparseOld && regTotalChunks(key) > 60;
+  var rangeOldCapped = rgState.sort === "old" && !!rangePrefix && rgRangeChunkSpan() > 60;
+  var useOld = rgState.sort === "old" && !direct && !oldCapped && !rangeOldCapped;
+  var sortedList = useOld ? sortRegRows(list, "old") : list;
+  /* Country sections for the non-direct paths: the loaded list is
+     partitioned United States then Canada (stable within each
+     section), so a page never interleaves the two countries and
+     the card numbers match the display positions. */
+  var displayList = direct ? list : joinCountrySections(splitByCountry(sortedList, regCountryOfRow));
+  var eagerOld = sparseOld && !oldCapped && regMoreChunks(key);
+  var slice = displayList.slice(start, start + PAGE_SIZE);
+  if (direct) {
+    var segs = rgDirectSegments(start, PAGE_SIZE);
+    var assembled = [], needLoad = null, failedSeg = false;
+    for (var si = 0; si < segs.length; si++) {
+      var sg = segs[si];
+      var firstChunk = Math.floor(sg.srcStart / REGISTERED_CHUNK);
+      var lastChunk = Math.floor((sg.srcEnd - 1) / REGISTERED_CHUNK);
+      var segRows = [];
+      for (var ci = firstChunk; ci <= lastChunk; ci++) {
+        var cp = rgDirectChunkPath(sg, ci);
+        var chunk = regCache[cp];
+        if (!chunk) {
+          if (regFailed[cp]) { failedSeg = true; break; }
+          if (!needLoad) needLoad = { seg: sg, idx: ci };
+          break;
+        }
+        var lo = Math.max(0, sg.srcStart - ci * REGISTERED_CHUNK);
+        var hi = Math.min(REGISTERED_CHUNK, sg.srcEnd - ci * REGISTERED_CHUNK);
+        segRows = segRows.concat(chunk.slice(lo, hi));
+      }
+      if (failedSeg || needLoad) break;
+      if (sg.reverse) segRows.reverse();
+      assembled = assembled.concat(segRows);
+    }
+    if (failedSeg) { directFailed = true; slice = []; }
+    else if (needLoad) {
+      directLoading = true; slice = [];
+      if (!regChunkLoading[key]) loadRegisteredChunk(key, rgDirectChunkFetchIdx(needLoad.seg, needLoad.idx));
+    } else {
+      slice = assembled;
+    }
+  }
+  /* No matching rows loaded yet but the exact total says rows
+     exist — or the current page sits past the rows loaded so far:
+     keep loading the next chunk instead of showing an empty
+     state. The next-chunk path is checked so a failed chunk does
+     not spin "Loading…" forever. */
+  var nextPath = regChunkDir(key) + regChunkFile(key, regChunksLoaded[key] || 0);
+  /* A jump seek is what drives this load in a sparse view with no
+     exact total (plain-category No-phone-yet, search): the target
+     page sits past the rows loaded so far, so chunks keep loading
+     until it is in memory. Exact-total views load the same way.
+     Sparse date ranges load through rangeLoading below instead. */
+  var seekActive = regSeekPage >= 0 && !direct && !rangeDirect && rgState.contact !== "phone" && !rangePrefix && exactTotal !== 0;
+  var autoLoading = !direct && !rangePrefix && start >= list.length && regMoreChunks(key) && !regFailed[nextPath]
+    && ((exactTotal !== null && exactTotal > 0) || seekActive);
+  if (autoLoading && !regChunkLoading[key]) loadNextRegisteredChunk(key);
+  /* Old to New on a sparse list keeps loading the next chunk until
+     the source is complete (see eagerOld above) — the reversed
+     list is only correct once every chunk is in. */
+  if (eagerOld && !regChunkLoading[key]) loadNextRegisteredChunk(key);
+  /* A seek that can never reach its target — the source's chunks
+     are exhausted, the next chunk failed, or the exact total is 0
+     (a jump on an empty filtered list) — lands on the last page
+     that does have rows instead of showing an empty list. */
+  if (regSeekPage >= 0 && !direct && !rangeDirect && rgState.contact !== "phone" && !rangePrefix && start >= list.length && (exactTotal === 0 || !regMoreChunks(key) || regFailed[nextPath])) {
+    rgState.page = Math.max(0, Math.ceil(list.length / PAGE_SIZE) - 1);
+    regSeekPage = -1;
+    start = rgState.page * PAGE_SIZE;
+    slice = displayList.slice(start, start + PAGE_SIZE);
+  }
+  /* Sparse date range: the next chunk of the RANGE (not of the
+     source) loads when the current page runs past the in-range rows
+     loaded so far — or when a Next click is waiting on it. */
+  var rangeLoading = false, rangeFailedNext = false;
+  if (rangePrefix && !rangePrefix.complete) {
+    var nextRangeChunk = rgNextRangeChunk();
+    if (nextRangeChunk >= 0) {
+      var nextRangePath = regChunkDir(key) + regChunkFile(key, nextRangeChunk);
+      if (regFailed[nextRangePath]) rangeFailedNext = true;
+      else if ((start >= list.length || regRangePendingNext || (useOld && !rangePrefix.complete)) && !regChunkLoading[key]) {
+        rangeLoading = true;
+        loadRegisteredChunk(key, nextRangeChunk);
+      }
+    }
+  }
+  /* A range seek whose range is now fully loaded but still has no
+     rows for the target page (the filtered total is smaller than
+     the seek assumed, or the range itself is empty): land on the
+     last page that does have rows. */
+  if (regSeekPage >= 0 && rangePrefix && rangePrefix.complete && (rgState.page >= pages || range.count === 0)) {
+    rgState.page = Math.max(0, pages - 1);
+    regSeekPage = -1;
+    start = rgState.page * PAGE_SIZE;
+    slice = displayList.slice(start, start + PAGE_SIZE);
+  }
+  /* Section totals for the country headings: exact from the live
+     index / counts files where known, else the loaded-list counts
+     (the existing "loaded so far" notes cover the caveat). */
+  var secTotals;
+  if (key === "ALL") {
+    if (range) { var wins = rgRangeSections(); secTotals = wins ? { US: wins.us.count, CA: wins.ca.count } : null; }
+    if (!secTotals) { var secAll = regAllSections(); secTotals = { US: secAll.usTotal, CA: secAll.caTotal }; }
+  } else if (rgIsCat() && !rgState.catSt && !range) {
+    secTotals = rgCatSectionTotals();
+  } else {
+    /* Single country (state, or category+state): the section total
+       is the view total; the other country is 0. */
+    var oneCountry = rgIsCat() ? countryOfState(rgState.catSt) : countryOfState(rgState.st);
+    var oneTotal;
+    if (range && (!rgIsCat() || rangeDirect)) oneTotal = range.count;
+    else if (range) oneTotal = list.length; /* category+state range: the range count is per-category, so the loaded in-range rows are the honest total */
+    else oneTotal = (exactTotal !== null ? exactTotal : list.length);
+    secTotals = oneCountry === "CA" ? { US: 0, CA: oneTotal } : { US: oneTotal, CA: 0 };
+  }
+  if (!secTotals) {
+    /* Category + range, or anything else: counts over the loaded
+       display list. */
+    var cUS = 0, cCA = 0;
+    list.forEach(function (r){ if (regCountryOfRow(r) === "CA") cCA++; else cUS++; });
+    secTotals = { US: cUS, CA: cCA };
+  }
+  /* Card numbers are relative to the list being paged: start is
+     the display offset (page * 100) in every mode — in a
+     directly-jumpable range that is the range itself (page 1 is
+     #1–100), not the global row offset. */
+  var numBase = start;
+  if (g) g.innerHTML = (autoLoading || directLoading || rangeLoading || eagerOld) ? ""
+    : (directFailed || rangeFailedNext)
+    ? '<div class="empty">That page could not be loaded — tap Refresh to try again.</div>'
+    : (list.length || slice.length)
+    ? countrySectionHtml(slice, secTotals, regCardHtml, numBase, regCountryOfRow)
+    : '<div class="empty">No registered businesses match these filters.</div>';
+  if (info) {
+    var scope = rgState.contact === "phone" ? "registered businesses with a phone number"
+      : rgState.contact === "none" ? "registered businesses with no phone yet"
+      : "registered businesses";
+    if (catName) scope = catName + " " + scope;
+    if (inCatState) scope += " in " + stateName(rgState.catSt);
+    if (range) scope += " — registered " + fmtRange(rgState.from, rgState.to);
+    /* "Showing X–Y" is relative to the list being paged — in a
+       directly-jumpable range that is the range, not the global
+       row offset. start is the display offset in every mode. */
+    var dispStart = start;
+    if (autoLoading || directLoading || rangeLoading || eagerOld) {
+      /* A jump seek names the page being loaded and how much of
+         the list is in memory, so the wait is visible instead of
+         a bare spinner. The "of Y" is the exact total where one
+         is known (exact count / in-range count); a search has no
+         exact total, so it reports only what is loaded. */
+      if (eagerOld) info.textContent = "Loading the full list for Old to New… (" + fmtNum(list.length) + " of " + fmtNum(displayTotal) + " loaded so far)";
+      else if (regSeekPage >= 0) {
+        if (rangePrefix) info.textContent = "Loading page " + fmtNum(regSeekPage + 1) + "… (" + fmtNum(rangePrefix.rows.length) + " of " + fmtNum(range.count) + " in-range rows loaded so far)";
+        else if (exactTotal !== null) info.textContent = "Loading page " + fmtNum(regSeekPage + 1) + "… (" + fmtNum(list.length) + " of " + fmtNum(displayTotal) + " loaded so far)";
+        else info.textContent = "Loading page " + fmtNum(regSeekPage + 1) + "… (" + fmtNum(list.length) + " loaded so far)";
+      } else info.textContent = (directLoading || rangeLoading) ? "Loading page…" : "Loading more…";
+    } else if (directFailed || rangeFailedNext) {
+      info.textContent = "That page could not be loaded — tap Refresh to try again.";
+    } else if (direct) {
+      /* Full state total from the index, on page 1 and every page
+         after it — plus the honest note that only the pages
+         visited so far are cached, not the whole state. In a date
+         range the cached figure counts in-range rows only. */
+      info.innerHTML = "Showing <b>" + fmtNum(dispStart + 1) + "–" + fmtNum(dispStart + slice.length) + "</b> of <b>" + fmtNum(displayTotal) + "</b> " + scope
+        + ' <span class="muted">(pages load on demand — ' + fmtNum(range ? rgRangeCachedCount() : regCachedRows(key)) + ' of ' + fmtNum(displayTotal) + ' rows cached so far)</span>';
+    } else {
+      info.innerHTML = list.length
+        ? "Showing <b>" + fmtNum(dispStart + 1) + "–" + fmtNum(Math.min(list.length, dispStart + PAGE_SIZE)) + "</b> of <b>" + fmtNum(displayTotal) + "</b> " + scope
+        : "No registered businesses match these filters";
+      /* Exact total, rows still loading: say how many of the exact
+         total are loaded so far — never imply they are all in. */
+      if (exactTotal !== null && list.length && list.length < exactTotal) {
+        info.innerHTML += ' <span class="muted">(' + fmtNum(list.length) + ' of ' + fmtNum(exactTotal) + ' loaded so far — paging loads more)</span>';
+      }
+      /* Sparse date range, chunks still unfetched: the loaded
+         figure is the unfiltered in-range rows held so far, out
+         of the exact in-range count. */
+      if (rangePrefix && !rangePrefix.complete && list.length) {
+        info.innerHTML += ' <span class="muted">(' + fmtNum(rangePrefix.rows.length) + ' of ' + fmtNum(range.count) + ' in-range rows loaded so far — paging loads more)</span>';
+      }
+    }
+    /* Search only covers the rows loaded so far — say so when the
+       source still has unloaded chunks. In a date range the search
+       covers the in-range rows loaded so far. */
+    if (!autoLoading && !rangeLoading && rgState.q && rgState.contact !== "phone") {
+      if (rangePrefix && !rangePrefix.complete) {
+        info.innerHTML += ' <span class="muted">(searched within the ' + fmtNum(rangePrefix.rows.length) + ' in-range rows loaded so far)</span>';
+      } else if (!rangeActive && regMoreChunks(key)) {
+        info.innerHTML += ' <span class="muted">(searched within the ' + fmtNum((regLoaded[key] || []).length) + ' newest loaded so far)</span>';
+      }
+    }
+    /* Date index failed: the range is filtering the loaded rows
+       only — say so, never silently. */
+    if (rangeActive && !range) {
+      info.innerHTML += ' <span class="muted">(date index unavailable — filtering the newest loaded rows only)</span>';
+    }
+    if (regChunkLoading[key] && !autoLoading && !directLoading && !rangeLoading) info.innerHTML += ' <span class="muted">Loading more…</span>';
+    /* Mixed-country views: the per-country counts in plain sight,
+       so the two sections' counts sum to the view total. Capped
+       Old-to-New lists say so instead of silently showing
+       newest-first. */
+    if (!autoLoading && !directLoading && !rangeLoading && !eagerOld && !directFailed && !rangeFailedNext) {
+      if (key === "ALL" || (rgIsCat() && !rgState.catSt)) {
+        info.innerHTML += ' <span class="muted">United States: <b>' + fmtNum(secTotals.US) + '</b> · Canada: <b>' + fmtNum(secTotals.CA) + '</b></span>';
+      }
+      if (oldCapped || rangeOldCapped) {
+        info.innerHTML += ' <span class="muted">(Old to New shows the newest rows first for this large list — too many chunks to load the oldest rows; narrow it with a date range)</span>';
+      }
+    }
+  }
+  var pi = $("rg-pageinfo");
+  if (pi) pi.textContent = "Page " + (rgState.page + 1) + " of " + fmtNum(pages);
+  regPages = pages;
+  regPagesExact = exactTotal !== null;
+  /* Sparse-range paging state, read by the Next handler: how many
+     filtered in-range rows are loaded, and whether range chunks
+     remain unfetched. */
+  if (rangePrefix) { regRangeListLen = list.length; regRangeComplete = rangePrefix.complete; }
+  else { regRangeListLen = 0; regRangeComplete = true; }
+  /* Jump controls (First / Last / ±10 / Go to page): they work in
+     every view now. Direct views fetch the one chunk holding the
+     page; sparse views (category+state, No-phone-yet, search,
+     sparse date range) load chunks progressively until the
+     requested page is in memory — the grid shows "Loading page
+     N…" meanwhile. They are disabled only at the bounds (first
+     page, last page, a single page), never by view. */
+  var jumpable = regJumpable() && (rgState.contact !== "phone" || !!regPhoneRows);
+  ["rg-first", "rg-m10", "rg-p10", "rg-last", "rg-go"].forEach(function (id){
+    var b = $(id);
+    if (b) b.disabled = !jumpable;
+  });
+  var go = $("rg-goto");
+  if (go) {
+    go.disabled = !jumpable || pages <= 1;
+    go.max = pages;
+    if (document.activeElement !== go) go.value = rgState.page + 1;
+    go.title = "Go to page (1–" + fmtNum(pages) + ")";
+  }
+  var gb = $("rg-go");
+  if (gb) gb.disabled = !jumpable || pages <= 1;
+  var jf = $("rg-first"); if (jf) jf.disabled = !jumpable || rgState.page === 0;
+  var jm = $("rg-m10"); if (jm) jm.disabled = !jumpable || rgState.page === 0;
+  var jp = $("rg-p10"); if (jp) jp.disabled = !jumpable || rgState.page >= pages - 1;
+  var jl = $("rg-last"); if (jl) jl.disabled = !jumpable || rgState.page >= pages - 1;
+  var pv = $("rg-prev"), nx = $("rg-next");
+  if (pv) pv.disabled = rgState.page === 0;
+  /* Next stays enabled while unloaded chunks remain — not just
+     while the loaded list has another page. The phone set is
+     complete once loaded, so it pages within itself. An exact
+     total of 0 disables Next outright (no rows to page to).
+     A4: an empty current list has no next page at all, however
+     many chunks remain unloaded — "Page 1 of 1" never offers a
+     clickable Next. And on the last page of an exact-total view
+     (plain state / category / category+state / direct date range)
+     there is no next page either, however many source chunks are
+     still unloaded — the page count already spans the full total,
+     so an enabled Next there only fetched a chunk and stayed put. */
+  var hasMoreChunks = rgState.contact !== "phone" && regMoreChunks(key);
+  /* In a sparse date range, "more" means more RANGE chunks remain
+     — not more source chunks. */
+  if (rangePrefix) hasMoreChunks = !rangePrefix.complete;
+  var atLastExactPage = exactTotal !== null && rgState.page >= pages - 1;
+  if (nx) nx.disabled = !!regChunkLoading[key] || exactTotal === 0 || (range && range.count === 0) || atLastExactPage || (rgState.page >= pages - 1 && (!hasMoreChunks || list.length === 0));
+  var rc = $("rg-contact");
+  /* A3: the Has-phone filter is disabled, with an honest note,
+     while the current source has no phone numbers at all — the
+     count comes from the live index (never hardcoded), so the
+     chip re-enables itself as soon as numbers exist. */
+  var rgPhones = regIndex ? rgPhonesForCurrentSource() : null;
+  var rgNoPhones = rgPhones === 0;
+  if (rc) rc.querySelectorAll(".chip").forEach(function (b){
+    b.classList.toggle("on", b.getAttribute("data-contact") === rgState.contact);
+    if (b.getAttribute("data-contact") === "phone") {
+      b.disabled = rgNoPhones;
+      b.title = rgNoPhones ? "No phone numbers yet — the phone finder is filling them in" : "";
+    }
+  });
+  if (rgNoPhones) {
+    var phoneScope = rgIsCat()
+      ? (catName + (inCatState ? " in " + stateName(rgState.catSt) : ""))
+      : ((entry && entry.name) || rgState.st || "All states");
+    var modeEl2 = $("rg-mode");
+    if (modeEl2) modeEl2.textContent += " No phone numbers yet in " + phoneScope + " — the phone finder is filling them in.";
+  }
+  saveFilters();
+}
+function loadRegisteredIndex(){
+  if (regIndex || regIndexLoading) return;
+  regIndexLoading = true;
+  fetch("data/registered/index.json")
+    .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (idx){
+      regIndexLoading = false;
+      regIndexFailed = false;
+      regIndex = idx;
+      var states = (idx && Array.isArray(idx.states)) ? idx.states : [];
+      states.forEach(function (s){ if (s.code && s.file) regFileByCode[s.code] = s.file; });
+      /* Filter selects with exact counts for the filters in
+         force (see buildRegFilterOptions): the state options are
+         grouped by country — United States states, then Canada
+         (the Canada-federal file) — never one mixed list, and
+         the Canada-federal set is never filed under a US state
+         (its label is "Canada Federal", never "California").
+         Counts carry the dataset label (D22) — registered
+         businesses, not websites. */
+      regFilterCountsKey = "";
+      buildRegFilterOptions();
+      var sel = $("rg-st");
+      var catSel = $("rg-cat");
+      /* Default state is the first by total (index is sorted total
+         desc); keep the current one if it is in the index. "" is
+         the All-states source and is kept as-is. */
+      if (states.length && rgState.st && !regIndexEntry(rgState.st)) rgState.st = states[0].code;
+      if (sel) sel.value = rgIsCat() ? (rgState.catSt || "") : rgState.st;
+      if (catSel) {
+        if (rgState.cat && !regCatEntry(rgState.cat)) rgState.cat = "";
+        catSel.value = rgState.cat;
+      }
+      renderRegistered();
+      loadRegisteredSource(rgKey());
+    })
+    .catch(function (){
+      regIndexLoading = false;
+      regIndexFailed = true;
+      renderRegistered();
+    });
+}
+function loadRegisteredSource(key){
+  /* Chunk 0 only — further chunks load on demand as the user
+     pages past the end of the rows loaded so far. A source with
+     0 chunks (a 0-row category) has no files: mark it loaded
+     empty so the view shows the empty state, not a fetch error. */
+  if (regLoaded[key] || regChunkLoading[key]) return;
+  if (regTotalChunks(key) === 0) {
+    regLoaded[key] = [];
+    regChunksLoaded[key] = 0;
+    if (key === rgKey()) renderRegistered();
+    return;
+  }
+  loadRegisteredChunk(key, 0);
+}
+function loadRegisteredChunk(key, n){
+  var file = regChunkFile(key, n);
+  var path = regChunkDir(key) + file;
+  if (regLoading[path]) return false;
+  regLoading[path] = true;
+  regChunkLoading[key] = true;
+  regFailed[path] = false;
+  /* While a jump seek is active the chain renders every 10th chunk
+     for progress (see the fast path below) — an entry render here
+     would re-filter the whole growing prefix on EVERY chained
+     chunk, which is what made far seeks slow quadratically. The
+     jump itself already rendered "Loading page N…" before the
+     first chunk, so nothing is lost by skipping it mid-seek. */
+  if (key === rgKey() && regSeekPage < 0) renderRegistered();
+  /* A chunk fetch that never settles (stalled connection) would
+     otherwise leave regChunkLoading[key] stuck true forever: Next
+     stays disabled and a direct jump sits on "Loading page…" with
+     no recovery short of a reload. Abort after 15s so the failure
+     path below runs instead — the view then says the page could
+     not be loaded and Refresh retries it. */
+  var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var chunkTimer = ctrl ? setTimeout(function (){ try { ctrl.abort(); } catch (e) {} }, 15000) : null;
+  function chunkDone(){ if (chunkTimer) clearTimeout(chunkTimer); }
+  fetch(path, ctrl ? { signal: ctrl.signal } : undefined)
+    .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (rows){
+      chunkDone();
+      regLoading[path] = false;
+      regChunkLoading[key] = false;
+      /* Contiguous chunk (the next one in sequence): append to the
+         loaded prefix and advance the watermark — then pull in any
+         directly-fetched chunks that now sit right after it, so
+         the prefix stays gapless and in newest-first order. A
+         chunk fetched by a direct page jump lands past the prefix:
+         it is cached only (regCache), never spliced into the
+         prefix, so sequential loading, search and the No-phone-yet
+         filter keep seeing exactly the rows loaded in order. */
+      var contiguous = (n === (regChunksLoaded[key] || 0));
+      if (Array.isArray(rows)) {
+        regCache[path] = rows;
+        if (contiguous) {
+          var sparse = regSparseChunks[key] || {};
+          if (sparse[n]) {
+            delete sparse[n];
+            regSparseRows[key] = Math.max(0, (regSparseRows[key] || 0) - rows.length);
+          }
+          regLoaded[key] = (regLoaded[key] || []).concat(rows);
+          var wm = n + 1;
+          while (sparse[wm]) {
+            var sp = regChunkDir(key) + regChunkFile(key, wm);
+            regLoaded[key] = regLoaded[key].concat(regCache[sp] || []);
+            regSparseRows[key] = Math.max(0, (regSparseRows[key] || 0) - (regCache[sp] || []).length);
+            delete sparse[wm];
+            wm++;
+          }
+          regChunksLoaded[key] = wm;
+        } else {
+          var sp2 = regSparseChunks[key] || (regSparseChunks[key] = {});
+          if (!sp2[n]) {
+            sp2[n] = true;
+            regSparseRows[key] = (regSparseRows[key] || 0) + rows.length;
+          }
+        }
+      }
+      if (key === rgKey()) {
+        /* regPendingNext belongs to the sequential Next-at-the-end
+           path, which only ever loads the contiguous chunk — only
+           advance the page when this load was contiguous. */
+        if (regPendingNext && contiguous) { regPendingNext = false; rgState.page++; }
+        /* Sparse-range Next: a range chunk landed while the user
+           waits on the next page — advance only if the newly
+           loaded in-range rows actually open another page. If the
+           range is now fully loaded and still no page opened, drop
+           the wait. Otherwise keep waiting: the next render
+           fetches the following range chunk. */
+        if (regRangePendingNext) {
+          var rPrefix = rgRangePrefixRows();
+          if (!rPrefix) regRangePendingNext = false;
+          else {
+            var rList = rPrefix.rows.filter(rgRowPasses);
+            if ((rgState.page + 1) * PAGE_SIZE < rList.length) { regRangePendingNext = false; rgState.page++; }
+            else if (rPrefix.complete) regRangePendingNext = false;
+          }
+        }
+        /* Seek fast path: a jump in a sparse view loads one chunk
+           per render, and every render re-filters the whole growing
+           prefix — so reaching a far page (hundreds of chunks)
+           slows down quadratically and the tab looks frozen. While
+           the rows loaded so far cannot possibly hold the sought
+           page yet, chain the next chunk directly without rendering;
+           render every 10th chained chunk so the "Loading page N…"
+           progress still moves, and render as soon as the page
+           could be in memory so renderRegistered() decides (show
+           it, or keep loading). A seek never chains past a failed
+           chunk — the render's seek-exhaustion clamp handles that. */
+        if (regSeekPage >= 0 && !regPendingNext && !regRangePendingNext) {
+          regSeekChain++;
+          var seekRange = rgRange();
+          if (seekRange && !rgRangeDirect()) {
+            if (rgNextRangeChunk() >= 0 && regSeekChain % 10 !== 0) {
+              loadRegisteredChunk(key, rgNextRangeChunk());
+              return;
+            }
+          } else if (!seekRange) {
+            var seekNextPath = regChunkDir(key) + regChunkFile(key, regChunksLoaded[key] || 0);
+            if ((regLoaded[key] || []).length <= regSeekPage * PAGE_SIZE && regMoreChunks(key) && !regFailed[seekNextPath] && regSeekChain % 10 !== 0) {
+              loadNextRegisteredChunk(key);
+              return;
+            }
+          }
+        }
+        regSeekChain = 0;
+        renderRegistered();
+      }
+    })
+    .catch(function (){
+      chunkDone();
+      regLoading[path] = false;
+      regChunkLoading[key] = false;
+      regFailed[path] = true;
+      regPendingNext = false;
+      regRangePendingNext = false;
+      if (key === rgKey()) renderRegistered();
+    });
+  return true;
+}
+function loadNextRegisteredChunk(key){
+  var n = regChunksLoaded[key] || 0;
+  if (n >= regTotalChunks(key)) return false;
+  return loadRegisteredChunk(key, n);
+}
+/* Flat with-phone file (index with_phone_file): every phone row
+   across all states, loaded once. Complete across all chunks. */
+function loadRegisteredPhone(){
+  if (regPhoneRows || regPhoneLoading) return;
+  regPhoneLoading = true;
+  var file = (regIndex && regIndex.with_phone_file) || "with-phone.json";
+  fetch("data/registered/" + file)
+    .then(function (r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (rows){
+      regPhoneLoading = false;
+      regPhoneFailed = false;
+      if (Array.isArray(rows)) regPhoneRows = rows;
+      renderRegistered();
+    })
+    .catch(function (){
+      regPhoneLoading = false;
+      regPhoneFailed = true;
+      renderRegistered();
+    });
+}
+
 /* ---- filtered counts for the category cards ----
    DATA is the complete working set, so these counts are exact,
    not estimates: one pass over DATA applying every active filter
@@ -3045,7 +4997,7 @@ function loadMeta(){
   renderNewHome();
   $("live-text").textContent = "Live list";
   $("live-pill").classList.remove("off");
-  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-14 03:51 UTC · Newest first · Every website shown as verified.";
+  $("updated").textContent = "Rankers Launchpad · Live list · Updated 2026-12-14 03:54 UTC · Newest first · Every website shown as verified.";
   $("loading").style.display = "none";
   loadMeta();
   /* Single search lives in the filter bar; it filters the list live
@@ -3295,6 +5247,242 @@ function loadMeta(){
   attachDetailToggle($("nw-grid"));
   attachDetailToggle($("nw-fresh-grid"));
   attachDetailToggle($("nw-preview"));
+  /* Registered Businesses view: own filters + pager, own detail toggle. */
+  var rgQ = $("rg-q");
+  if (rgQ) {
+    var rgDeb = null;
+    rgQ.addEventListener("input", function (){
+      clearTimeout(rgDeb);
+      rgDeb = setTimeout(function (){ rgState.q = (rgQ.value || "").trim(); rgState.page = 0; regSeekPage = -1; regRangePendingNext = false; renderRegistered(); }, 400);
+    });
+  }
+  var rgSt = $("rg-st");
+  if (rgSt) rgSt.addEventListener("change", function (){
+    if (rgIsCat()) {
+      /* Inside a category the state select narrows that category
+         to one state ("" = All states, back to the all-states
+         category view). The category chunks already loaded are
+         filtered client-side; paging loads further chunks as
+         needed. The state source itself is untouched. */
+      rgState.catSt = rgSt.value || "";
+      rgState.page = 0;
+      regSeekPage = -1;
+      regRangePendingNext = false;
+      loadRegisteredSource(rgKey());
+      renderRegistered();
+      return;
+    }
+    /* "" = All states: a real source (key ALL) paging every
+       state's chunks — no snap-back (A1). A Has-phone filter on
+       a 0-phone source falls back to All (A3). */
+    rgState.st = rgSt.value || ""; rgState.page = 0; regSeekPage = -1; regRangePendingNext = false;
+    if (regIndex && rgState.contact === "phone" && rgPhonesForCurrentSource() === 0) rgState.contact = "all";
+    if (rgState.contact === "phone") loadRegisteredPhone(); else loadRegisteredSource(rgKey()); renderRegistered();
+  });
+  /* Category browse: switching the category switches the row
+     source from the state chunks to that category's chunk files
+     (data/registered/cat/<slug>[-<n>].json) — same on-demand
+     pager, newest first. "All categories" restores the state
+     view. The state select stays enabled: a state chosen inside
+     a category narrows that category (rgState.catSt), and it
+     persists when switching categories until All states is
+     picked. */
+  var rgCat = $("rg-cat");
+  if (rgCat) rgCat.addEventListener("change", function (){
+    var wasCat = rgState.cat;
+    rgState.cat = rgCat.value || "";
+    /* Entering a category carries the state filter over (A2):
+       the state select keeps showing the same state and the
+       category narrows to it — changing the category never
+       resets the state. Leaving a category restores the state
+       view with that state still in force; the carried state
+       persists when switching categories until All states is
+       picked inside one. */
+    if (rgState.cat && !wasCat) rgState.catSt = rgState.st;
+    rgState.page = 0;
+    regSeekPage = -1;
+    regRangePendingNext = false;
+    if (regIndex && rgState.contact === "phone" && rgPhonesForCurrentSource() === 0) rgState.contact = "all";
+    if (rgState.contact === "phone") loadRegisteredPhone();
+    else loadRegisteredSource(rgKey());
+    renderRegistered();
+  });
+  var rgContact = $("rg-contact");
+  if (rgContact) rgContact.addEventListener("click", function (ev){
+    var el = ev.target.closest(".chip");
+    if (!el) return;
+    rgState.contact = el.getAttribute("data-contact") || "all";
+    rgState.page = 0;
+    regSeekPage = -1;
+    regRangePendingNext = false;
+    if (rgState.contact === "phone") loadRegisteredPhone();
+    renderRegistered();
+  });
+  /* Sort control: New to Old (default) / Old to New. Changing it
+     never resets any other filter — it re-sorts the filtered set
+     and starts back on page 1. Sparse views load their remaining
+     chunks before showing Old to New (see eagerOld). */
+  var rgSort = $("rg-sort");
+  if (rgSort) rgSort.addEventListener("change", function (){
+    rgState.sort = rgSort.value === "old" ? "old" : "new";
+    rgState.page = 0;
+    regSeekPage = -1;
+    regRangePendingNext = false;
+    renderRegistered();
+  });
+  /* Registered date range: two native date pickers, filtering by
+     registration date. The per-day index loads on first use (see
+     loadRegDateIndex); Clear restores the full source total. An
+     inverted pair is swapped, not rejected, so From is always
+     <= To. */
+  var rgFrom = $("rg-from"), rgTo = $("rg-to");
+  /* Typing only schedules the commit (see rgCommitDateFilters):
+     never react to a keystroke's intermediate year. Blur flushes
+     a pending commit and syncs the settled values into the fields. */
+  function rgOnDateBlur(){
+    if (!rgDateInputsSettled()) rgCommitDateFilters();
+    else rgSyncDateInputs();
+  }
+  if (rgFrom) {
+    rgFrom.addEventListener("input", rgScheduleDateCommit);
+    rgFrom.addEventListener("change", rgScheduleDateCommit);
+    rgFrom.addEventListener("blur", rgOnDateBlur);
+  }
+  if (rgTo) {
+    rgTo.addEventListener("input", rgScheduleDateCommit);
+    rgTo.addEventListener("change", rgScheduleDateCommit);
+    rgTo.addEventListener("blur", rgOnDateBlur);
+  }
+  var rgClearDates = $("rg-clear-dates");
+  if (rgClearDates) rgClearDates.addEventListener("click", function (){
+    clearTimeout(rgDateCommitTimer); rgDateCommitTimer = null;
+    rgState.from = ""; rgState.to = "";
+    if (rgFrom) rgFrom.value = "";
+    if (rgTo) rgTo.value = "";
+    rgState.page = 0;
+    regSeekPage = -1;
+    regRangePendingNext = false;
+    renderRegistered();
+  });
+  var rgPv = $("rg-prev");
+  if (rgPv) rgPv.addEventListener("click", function (){ regSeekPage = -1; regPendingNext = false; regRangePendingNext = false; if (rgState.page > 0){ rgState.page--; renderRegistered(); } });
+  var rgNx = $("rg-next");
+  if (rgNx) rgNx.addEventListener("click", function (){
+    var key = rgKey();
+    regSeekPage = -1;
+    if (regChunkLoading[key]) return;
+    /* Exact total 0 in a category+state: there is nothing to page
+       to, however many chunks the category itself still has. */
+    if (!rgState.q && rgState.contact !== "phone" && regExactCatStateTotal() === 0) return;
+    /* Date range with a sparse filter (No phone yet / category+state
+       / search): pages are the filtered in-range rows loaded so
+       far. Past the end, wait on the next chunk of the range —
+       renderRegistered() fetches it, and the page advances when it
+       lands and actually opens another page. */
+    if (rgHasDateRange() && rgState.contact !== "phone" && !rgRangeDirect()) {
+      var pagesR = Math.max(1, Math.ceil(regRangeListLen / PAGE_SIZE));
+      if (rgState.page < pagesR - 1) { rgState.page++; renderRegistered(); return; }
+      if (!regRangeComplete) {
+        regRangePendingNext = true;
+        renderRegistered();
+        return;
+      }
+      return;
+    }
+    /* In a jumpable view the page count is the full display total
+       (state total / complete phone set), so Next just advances —
+       renderRegistered() fetches the chunk that holds the new
+       page. Everywhere else the count is the rows loaded so far
+       and Next past the end loads the next chunk. */
+    var pages = regJumpable()
+      ? regPages : Math.max(1, Math.ceil(regFilteredRows().length / PAGE_SIZE));
+    if (rgState.page < pages - 1) { rgState.page++; renderRegistered(); return; }
+    /* Past the end of the rows loaded so far: fetch the next
+       chunk (if any remain), then advance onto it. The phone
+       set is already complete, so it never fetches here. In an
+       exact-total view the page count already spans the full
+       total, so past the last page there is nothing to fetch —
+       Next is disabled there (see renderRegistered), and this
+       guard keeps a stray call from loading a useless chunk. */
+    if (rgState.contact !== "phone" && regMoreChunks(key) && !regPagesExact) {
+      regPendingNext = true;
+      loadNextRegisteredChunk(key);
+      renderRegistered();
+    }
+  });
+  /* Direct page jump controls — built here (not in the HTML shell)
+     so the change stays in this file: First / −10 / +10 / Last
+     plus a Go-to-page box, alongside Prev/Next. They work in every
+     view: direct views land at once (the render fetches the one
+     chunk holding the page); sparse views seek — the page is set
+     and renderRegistered() loads chunks progressively until it is
+     in memory, showing "Loading page N…" meanwhile. */
+  (function buildRegJumpControls(){
+    var nx0 = $("rg-next");
+    var pager = nx0 && nx0.parentNode;
+    if (!pager || $("rg-first")) return;
+    function mkBtn(id, label, title){
+      var b = document.createElement("button");
+      b.className = "btn"; b.id = id; b.type = "button";
+      b.textContent = label; b.title = title; b.disabled = true;
+      return b;
+    }
+    var first = mkBtn("rg-first", "⇤ First", "First page");
+    var m10 = mkBtn("rg-m10", "−10", "Back 10 pages");
+    var p10 = mkBtn("rg-p10", "+10", "Forward 10 pages");
+    var last = mkBtn("rg-last", "Last ⇥", "Last page");
+    var goWrap = document.createElement("span");
+    goWrap.className = "info";
+    goWrap.textContent = "Go to page ";
+    var goInput = document.createElement("input");
+    goInput.id = "rg-goto"; goInput.type = "number"; goInput.min = "1";
+    goInput.value = "1"; goInput.disabled = true;
+    goInput.setAttribute("aria-label", "Go to page");
+    goInput.style.cssText = "width:5.5em;padding:6px 8px;font-size:15px";
+    var goBtn = mkBtn("rg-go", "Go", "Go to page");
+    goWrap.appendChild(goInput);
+    var pv = $("rg-prev");
+    if (pv) pager.insertBefore(first, pv);
+    if (pv) pager.insertBefore(m10, pv);
+    pager.appendChild(p10);
+    pager.appendChild(last);
+    pager.appendChild(goWrap);
+    pager.appendChild(goBtn);
+    function clampPage(n){
+      if (isNaN(n)) return rgState.page;
+      if (n < 0) return 0;
+      if (n > regPages - 1) return regPages - 1;
+      return n;
+    }
+    /* One jump path for every control: direct views (plain state /
+       category, direct date range, the complete Has-phone set)
+       land at once; sparse views seek — the target page is set and
+       renderRegistered() loads chunks progressively until it is in
+       memory. A seek whose target is already loaded clears
+       immediately in the render and shows the rows. */
+    function jumpTo(n){
+      /* A jump cancels any Next that was waiting on a chunk: the
+         pending advance belongs to the old page, not the target. */
+      regPendingNext = false;
+      regRangePendingNext = false;
+      rgState.page = clampPage(n);
+      regSeekPage = (regDirectJump() || rgRangeDirect() || rgState.contact === "phone") ? -1 : rgState.page;
+      renderRegistered();
+    }
+    first.addEventListener("click", function (){ jumpTo(0); });
+    last.addEventListener("click", function (){ jumpTo(regPages - 1); });
+    m10.addEventListener("click", function (){ jumpTo(rgState.page - 10); });
+    p10.addEventListener("click", function (){ jumpTo(rgState.page + 10); });
+    function doGo(){
+      var n = parseInt(goInput.value, 10);
+      if (isNaN(n)) return;
+      jumpTo(n - 1);
+      goInput.blur();
+    }
+    goBtn.addEventListener("click", doGo);
+    goInput.addEventListener("keydown", function (ev){ if (ev.key === "Enter") doGo(); });
+  })();
+  attachDetailToggle($("rg-grid"));
   /* Directory view: letter chips, name search (loads all letters
      once, then filters locally), category / state / city filters,
      pager, and the detail toggle on directory cards. */
